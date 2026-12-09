@@ -7,49 +7,49 @@ public final class RulesEngine: GameRulesEngine {
     /// Only valid for one build of game_plugin: the engine refuses to start on any other. fmprobe takes its
     /// addresses from here too, so a patch only changes them here.
     package enum Mac27 {
-        package static let fingerprint = "2deadc731af61095"
-        package static let interestManagerGlobal: Int64 = 0x57b2ea8
-        package static let statusFunction: Int64 = 0xd64e80
+        package static let fingerprint = "94107e9d864c5e53"
+        package static let interestManagerGlobal: Int64 = 0x580efa8
+        package static let statusFunction: Int64 = 0xd86660
         package static let interestSlot = 30
         package static let staffRuleSlot = 20
         /// `GAME_PERSON`, whose slot `jobPickSlot` the staff rule asks which job, and at which team, it weighs up a person for.
-        package static let personGlobal: Int64 = 0x57b2e68
+        package static let personGlobal: Int64 = 0x580ef68
         package static let jobPickSlot = 0x150 / 8
         /// The club's team at a staff-rule level (3 reserves, 4 youth), as the rule finds it. Level 3 is a reserve team that
         /// doesn't play in a senior league, else a youth team, so it's never a second team like Molde 2.
-        package static let teamAtLevel: Int64 = 0x12402f4
+        package static let teamAtLevel: Int64 = 0x125fb28
         /// Whether a team has a place for a job, (job, team): what the staff rule checks at the team it finds for a level.
-        package static let jobAtTeam: Int64 = 0x13748d0
-        package static let statFunction: Int64 = 0xf973c8
+        package static let jobAtTeam: Int64 = 0x1392e98
+        package static let statFunction: Int64 = 0xfb8478
         package static let statsContainerSlot = 65
         package static let personStatsSlot = 0x668 / 8
         package static let statFallback = 0.0
-        package static let roleInPossession: Int64 = 0x150a680
-        package static let roleOutOfPossession: Int64 = 0x151e4ac
-        package static let roleBand: Int64 = 0x150ae78
-        package static let roleListInPossession: Int64 = 0x4a5acc0
-        package static let roleListOutOfPossession: Int64 = 0x4a5cb98
-        package static let preferredJob: Int64 = 0x4a436f8
-        package static let staffNumbersGlobal: Int64 = 0x57b2d20
+        package static let roleInPossession: Int64 = 0x152678c
+        package static let roleOutOfPossession: Int64 = 0x153a668
+        package static let roleBand: Int64 = 0x1526f84
+        package static let roleListInPossession: Int64 = 0x4ab4980
+        package static let roleListOutOfPossession: Int64 = 0x4ab6858
+        package static let preferredJob: Int64 = 0x4a9d3b4
+        package static let staffNumbersGlobal: Int64 = 0x580ee20
         package static let staffAllowedSlot = 8
         package static let staffCurrentSlot = 7
-        package static let staffModeFlags: Int64 = 0x57b4b18
-        package static let injuryInfo: Int64 = 0x156c068
-        package static let bagSet: Int64 = 0x4447b98
-        package static let bagClear: Int64 = 0x4447e28
+        package static let staffModeFlags: Int64 = 0x5810c40
+        package static let injuryInfo: Int64 = 0x15881d0
+        package static let bagSet: Int64 = 0x4489cd8
+        package static let bagClear: Int64 = 0x4489f68
         package static let injuryDaysKey: UInt64 = 0x5050_4d69  // "PPMi" in the bag FM fills for its injury text
-        package static let shapeName: Int64 = 0x4ab2570
+        package static let shapeName: Int64 = 0x4b0d1f0
         package static let conditionSlot = 0x450 / 8
         package static let sharpnessSlot = 0x458 / 8
-        package static let trainedAtClub: Int64 = 0xd1e590
-        package static let trainedInNation: Int64 = 0xd1c1c4
-        package static let disciplineGlobal: Int64 = 0x57b5998
-        package static let countUntilNextBan: Int64 = 0x3d07978
-        package static let squadRuleValue: Int64 = 0x150efa0
+        package static let trainedAtClub: Int64 = 0xd3fc98
+        package static let trainedInNation: Int64 = 0xd3d8cc
+        package static let disciplineGlobal: Int64 = 0x5811ad8
+        package static let countUntilNextBan: Int64 = 0x3d374c8
+        package static let squadRuleValue: Int64 = 0x152b0ac
         /// FM's table of squad-rule types: {name, value} pairs, ending at the value 65535.
-        package static let squadRuleNames: Int64 = 0x5753938
+        package static let squadRuleNames: Int64 = 0x57b2110
         /// FM's three names for a squad rule's direction, as {name, value} pairs.
-        package static let squadRuleDirections: Int64 = 0x5755e38
+        package static let squadRuleDirections: Int64 = 0x57b4610
     }
 
     public static let transfer: UInt64 = 4

@@ -227,9 +227,22 @@ struct FMTable {
             if !starred.isEmpty {
                 PluginLog.write("FM's stars go in \(starred.sorted().joined(separator: " and ")), as wide as FM's own star columns, \(FMElements.whole(Self.starsWidth))")
             }
-            try il2cpp.call(table, "UpdateStreamedTableView", [try view(chosen, own: own, starred: starred)])
+            let view = try view(chosen, own: own, starred: starred)
+            if let update = il2cpp.method(il2cpp.classOf(table), "UpdateStreamedTableView", parameters: 2, parameterTypes: Self.twoViews) {
+                try il2cpp.call(update, table, Self.viewArguments(view, parameters: 2))
+            } else {
+                try il2cpp.call(table, "UpdateStreamedTableView", Self.viewArguments(view, parameters: 1))
+            }
         }
         try il2cpp.call(table, "SetList", [try rows(people)])
+    }
+
+    private static let twoViews = ["SI.Bindable.StreamedTableView", "SI.Bindable.StreamedTableView"]
+
+    /// What FM's `UpdateStreamedTableView` is handed: the view, and from FM 27.2.0 also the view it was copied from, which
+    /// FM's own calls leave null for a view they've just made, as this one is.
+    nonisolated static func viewArguments(_ view: Pointer, parameters: Int) -> [Pointer?] {
+        parameters == 2 ? [view, nil] : [view]
     }
 
     /// Of the columns asked for, those FM's factory has, and those it hasn't, which are left out. Until the factory's
