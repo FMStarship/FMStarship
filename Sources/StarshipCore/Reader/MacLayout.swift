@@ -358,7 +358,7 @@ enum MacLayout {
     /// `GAME_DISCIPLINE`, FM's one holder of disciplinary rule sets, reached from `RulesEngine.Mac27.disciplineGlobal`.
     enum Discipline {
         /// The path from the global's object: [[global] + holder] + object.
-        static let holder: Int64 = 0x158
+        static let holder: Int64 = 0x140
         static let object: Int64 = 0x70
         /// A vector of `DisciplineRules` pointers, by rules index.
         static let rules: Int64 = 0x08

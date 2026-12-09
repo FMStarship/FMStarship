@@ -223,4 +223,11 @@ final class FMTableShapeTests: XCTestCase {
         // A BindingRoot and an element until 27.0.1; and the row's menu manipulator from 27.1.0.
         XCTAssertEqual(FMTable.rowSizes, [16, 24])
     }
+
+    func testTheViewGoesToFMWithANullSourceWhereFMTakesTwoViews() {
+        // One view until 27.1.1; from 27.2.0 a second, the view it was copied from, null for a new view.
+        let view = UnsafeMutableRawPointer(bitPattern: 0x1000)!
+        XCTAssertEqual(FMTable.viewArguments(view, parameters: 1), [view])
+        XCTAssertEqual(FMTable.viewArguments(view, parameters: 2), [view, nil])
+    }
 }
