@@ -3,7 +3,7 @@
 What's new in each version of FM Starship. Versions up to 27.0.5 are on the
 [Releases](https://github.com/FMStarship/FMStarship/releases) page.
 
-## Unreleased
+## 27.0.10
 
 - **Works with FM's 27.2.0 update (27.2.0.2531741, 9 December).** FM's rules (role stars, "would join you" and the other
   answers FM gives) and ban counts are back on, in the app and for your AI agent, and FM Starship's tab inside FM comes back.
