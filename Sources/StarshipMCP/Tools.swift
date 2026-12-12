@@ -123,7 +123,7 @@ extension Toolbox {
                           descending, limit],
              run: { $0.playerStats }),
         Tool(name: "staff", title: "Staff",
-             description: "A club's staff, one compact row each with uid, job and their best coaching areas. For a club no human "
+             description: "A club's staff, one compact row each with uid, job, nationality and their best coaching areas. For a club no human "
                 + "runs whose read has no coaching or medical staff, a note says the rest of its staff isn't known.",
              parameters: [ownOrAnyClub],
              run: { $0.staff }),
@@ -388,7 +388,7 @@ extension Toolbox {
                 + "Each row: age, job now, club, score for the job (stars for coaching "
                 + "jobs), FM's stars, key attributes, wage, how much they want the job (FM's 1-20 and its word), the job they prefer, "
                 + "would join (the teams FM said yes for, named as the teams FM asked about, such as \"First team, U19\", or No), takes "
-                + "job (Yes or No), and against the club's best in that job. FM's staff search asks about a reserve team only when it "
+                + "job (Yes or No), against the club's best in that job, and nationality. FM's staff search asks about a reserve team only when it "
                 + "doesn't play in a senior league, and otherwise about a youth team: for a reserves job at a club whose second team "
                 + "FM has no level for, such as Molde 2, the list goes by takes job, asked at that team itself, and interest says so. head "
                 + "says who the club has and how many places the board allows; interest says what FM was asked, for whom it gave no "
@@ -407,6 +407,8 @@ extension Toolbox {
                 Parameter(name: "wage_max", type: "number",
                           description: "Wage at most, a full amount in the user's currency. The club's wage room if left out, as the app's screen starts."),
                 Parameter(name: "age_max", type: "integer", description: "Age at most."),
+                Parameter(name: "nation", type: "string",
+                          description: Toolbox.nationText + " Only that nation's candidates are ranked and asked about."),
                 Parameter(name: "wants_job", type: "string",
                           description: "How much they must want the job, as FM rates it: open_to_it (10+, if left out), keen (15+), "
                             + "favourite (20) or anyone. FM keeps no preference for recruitment analyst, head performance analyst or "

@@ -13,6 +13,9 @@ public struct StaffSearchOptions {
     /// Index into `StaffRecommender.keenChoices`.
     public var keen: Int
     public var onlyJoin: Bool
+    /// Only the candidates this keeps, such as the MCP's nation filter, before they're ranked and FM is asked about them.
+    /// The app's screen leaves it out. The club's own staff, whom the list is compared with, are never filtered.
+    public var candidates: ((Staff) -> Bool)?
 
     public init(role: StaffRole = StaffRoles.all[0], level: Int = 0, area: Int = 0, maxWage: String = "", maxAge: String = "",
                 keen: Int = 0, onlyJoin: Bool = true) {
@@ -335,6 +338,7 @@ public struct StaffRecommender {
         pool = pool.filter { role.inPool(job: $0.club.isEmpty ? "" : $0.job) }
         if let maxWage { pool = pool.filter { !(Double($0.wage) > maxWage) } }
         if let maxAge { pool = pool.filter { $0.age >= 0 && $0.age <= maxAge } }
+        if let candidates = options.candidates { pool = pool.filter(candidates) }
         let scored: [(staff: Staff, score: Double)] = pool.map { ($0, role.score($0, area: area)) }
         var ranked = scored.filter { $0.score > 0 && $0.score >= atLeast ?? 0 }
             .stableSorted { a, b in a.score != b.score ? a.score > b.score : a.staff.ca > b.staff.ca }

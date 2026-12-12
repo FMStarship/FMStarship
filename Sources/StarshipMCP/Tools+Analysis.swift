@@ -211,6 +211,15 @@ extension Toolbox {
         // The app's screen opens with the box at the wage room.
         options.maxWage = wageMax.map { String($0 / 1000) } ?? recommender.startingMaxWage
         options.maxAge = try args.int("age_max").map(String.init) ?? ""
+        if let nation = try args.string("nation") {
+            // search_staff's own nation test, applied before FM is asked, so the best 600 are that nation's.
+            var filter = StaffFilter(showHidden: context.visibility.showHidden, showAbility: context.visibility.showsAbility)
+            filter.reset()
+            filter.job = "Any job"
+            filter.nation = nation
+            let criteria = filter.criteria()
+            options.candidates = { criteria.matches($0) }
+        }
         if let keen = try args.choice("wants_job", Self.staffKeenness) { options.keen = Self.staffKeenness.firstIndex(of: keen) ?? 0 }
         options.onlyJoin = try args.bool("only_join") ?? true
         let limit = try args.int("limit", in: 1...25) ?? 10
@@ -333,7 +342,7 @@ extension Toolbox {
             .replacingOccurrences(of: "untick 'Only staff who'd join'", with: "only_join false")
 
         var pairs: [(String, JSON)] = [("club", .string(club.name)), ("role", .string(name)), ("team", .string(team))]
-        pairs += Output.table(table, limit: limit)
+        pairs += Output.table(table, limit: limit, extra: Output.columns(["Nation"], in: Columns.forStaff(), context.visibility))
         if let note = recommender.levelNote(role: role, level: options.level, listedByJob: options.onlyJoin && table.jobChecked) {
             interest += " " + note
         }
