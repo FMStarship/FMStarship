@@ -154,15 +154,19 @@ final class ToolTests: XCTestCase {
         XCTAssertNil(staff["note"])
     }
 
+    /// With Hidden attributes on and off: nationality isn't hidden.
     func testStaffGivesEachOnesNationality() throws {
-        let harness = Harness()
-        harness.source.database.staff.first { $0.uid == 501 }?.nation = "Freedonia"
-        let staff = try harness.answer("staff")
-        let byUID = Dictionary(uniqueKeysWithValues: staff.rowsByName.map { ($0["uid"]?.int ?? 0, $0) })
-        XCTAssertEqual(byUID[501]?["Nation"], "Freedonia")
-        XCTAssertEqual(byUID[500]?["Nation"], "Mockovia")
-        let rivals = try harness.answer("staff", ["club": .string(World.rivals)])
-        XCTAssertEqual(rivals.rowsByName.first?["Nation"], "Mockovia", "any club's")
+        for hidden in [true, false] {
+            let harness = Harness(hidden: hidden)
+            harness.source.database.staff.first { $0.uid == 501 }?.nation = "Freedonia"
+            let staff = try harness.answer("staff")
+            XCTAssertEqual(staff.columnNames.contains("CA"), hidden, "Hidden attributes is \(hidden ? "on" : "off")")
+            let byUID = Dictionary(uniqueKeysWithValues: staff.rowsByName.map { ($0["uid"]?.int ?? 0, $0) })
+            XCTAssertEqual(byUID[501]?["Nation"], "Freedonia")
+            XCTAssertEqual(byUID[500]?["Nation"], "Mockovia")
+            let rivals = try harness.answer("staff", ["club": .string(World.rivals)])
+            XCTAssertEqual(rivals.rowsByName.first?["Nation"], "Mockovia", "any club's")
+        }
     }
 
     /// An AI club whose read has only its key people, as Leverkusen's had in a league FM ran in the background, isn't given

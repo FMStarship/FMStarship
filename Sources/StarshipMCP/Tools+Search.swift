@@ -209,6 +209,9 @@ extension Toolbox {
         let limit = try args.int("limit", in: 1...100) ?? 25
 
         let found = filter.criteria().filter(context.db.staff)
+        if found.isEmpty, let nation = try args.string("nation"), !context.db.staff.contains(where: Self.staffNation(nation, visibility).matches) {
+            throw Self.unknownStaffNation(nation)
+        }
         let reputation = catalogue.first { $0.name == "World rep." }
         let ordered: [Staff]
         if sort != nil || filter.rankArea >= 0 {
@@ -227,5 +230,20 @@ extension Toolbox {
         return .object([("found", .int(found.count)), ("shown", .int(min(limit, found.count))), ("order", .string(order)),
                         ("wages", .string(Units.wageSuffix))]
                        + Output.rows(Array(ordered.prefix(limit)), columns))
+    }
+
+    /// search_staff's nation test on its own: any nation whose name contains the text, ignoring case, or =Name for exactly.
+    static func staffNation(_ nation: String, _ visibility: Visibility) -> StaffCriteria {
+        var filter = StaffFilter(showHidden: visibility.showHidden, showAbility: visibility.showsAbility)
+        filter.reset()
+        filter.job = "Any job"
+        filter.nation = nation
+        return filter.criteria()
+    }
+
+    /// A nation no member of staff has, most likely named in another language than the game's.
+    static func unknownStaffNation(_ nation: String) -> ToolError {
+        ToolError("No member of staff in this save has a nationality matching \(nation). FM names nations in the game's language: "
+            + "Norge, not Norway, in a Norwegian game. A Nation column shows how.")
     }
 }

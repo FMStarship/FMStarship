@@ -211,13 +211,11 @@ extension Toolbox {
         // The app's screen opens with the box at the wage room.
         options.maxWage = wageMax.map { String($0 / 1000) } ?? recommender.startingMaxWage
         options.maxAge = try args.int("age_max").map(String.init) ?? ""
-        if let nation = try args.string("nation") {
+        let nation = try args.string("nation")
+        if let nation {
             // search_staff's own nation test, applied before FM is asked, so the best 600 are that nation's.
-            var filter = StaffFilter(showHidden: context.visibility.showHidden, showAbility: context.visibility.showsAbility)
-            filter.reset()
-            filter.job = "Any job"
-            filter.nation = nation
-            let criteria = filter.criteria()
+            let criteria = Self.staffNation(nation, context.visibility)
+            guard context.db.staff.contains(where: criteria.matches) else { throw Self.unknownStaffNation(nation) }
             options.candidates = { criteria.matches($0) }
         }
         if let keen = try args.choice("wants_job", Self.staffKeenness) { options.keen = Self.staffKeenness.firstIndex(of: keen) ?? 0 }
@@ -336,10 +334,14 @@ extension Toolbox {
         }
         if table.stoppedAtDeepest {
             interest += " FM was asked about the best \(Self.staffDeepest) for the job who pass these settings and no further, so there may "
-                + "be more further down: a lower wage_max or an age_max reaches others."
+                + "be more further down: " + (nation == nil ? "a lower wage_max, an age_max or a nation" : "a lower wage_max or an age_max")
+                + " reaches others."
         }
         table.status = table.status.replacingOccurrences(of: "'Anyone' for wanting the job", with: "wants_job anyone")
             .replacingOccurrences(of: "untick 'Only staff who'd join'", with: "only_join false")
+        if nation != nil, table.rows.isEmpty {
+            table.status = table.status.replacingOccurrences(of: ", or only_join false.", with: ", only_join false, or leave out nation.")
+        }
 
         var pairs: [(String, JSON)] = [("club", .string(club.name)), ("role", .string(name)), ("team", .string(team))]
         pairs += Output.table(table, limit: limit, extra: Output.columns(["Nation"], in: Columns.forStaff(), context.visibility))
