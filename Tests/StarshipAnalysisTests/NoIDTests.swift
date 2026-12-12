@@ -68,6 +68,34 @@ final class NoIDTests: XCTestCase {
         XCTAssertEqual(Set(prospects.map(\.id)).count, 2, "an id each")
     }
 
+    /// The Squad planner keeps each line's picks out of the next line's, and newcomers without an ID are each their own.
+    func testTheSquadPlannerPicksEachNewcomerOnce() {
+        let session = session()
+        let lines = [2, 1].map { priority -> SquadPlanner.Line in
+            let line = SquadPlanner.Line(group: SquadPlanner.groups[1])
+            line.priority = priority
+            line.wantCA = 100
+            return line
+        }
+        XCTAssertEqual(lines[0].group.name, "Centre-back")
+        session.db.players += (0..<5).map { offset in
+            let player = Player()
+            player.uid = Person.noID
+            player.block = 0x76_dc66_0000 + Int64(offset) * 0x400
+            player.index = UInt32(400 + offset)
+            player.commonName = "Newcomer \(offset + 1)"
+            player.age = 22
+            player.ca = 130 - offset
+            player.pa = 150
+            player.pos[3] = 20
+            player.prepare()
+            return player
+        }
+        let picks = SquadPlanner.suggest(session, lines: lines, budget: 0, wages: 0, includeLoans: false).picks
+        XCTAssertEqual(picks.filter { $0.line === lines[0] }.map(\.player.name), ["Newcomer 1", "Newcomer 2", "Newcomer 3"])
+        XCTAssertEqual(picks.filter { $0.line === lines[1] }.map(\.player.name), ["Newcomer 4", "Newcomer 5"])
+    }
+
     /// The list's Unique ID column, which exports carry, leaves the placeholder out: empty, which an export leaves blank and
     /// the list shows as it shows any cell without a value.
     func testTheirUniqueIDIsEmpty() throws {
