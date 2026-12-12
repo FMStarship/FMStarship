@@ -34,7 +34,8 @@ chosen in FM Starship.
 | `league_table` | The table of the user's league, or of a named club's league: position, P W D L, goals, points, and the home and away records. It says when a club's competition has no table FM Starship can read. With `competition`, a name the club's fixtures give, such as "UEFA Champions League", the table of that competition's league stage the club is in, such as the league phase, with `lines` (where FM's own places for the stage lead, and the club and points on each line) and `still_to_play`, its matches in the stage from today |
 
 Lists give one compact row per person: `columns` once, then `rows`, with the `uid` first. Use the uid to ask for more. A `uid`
-of null is someone FM hasn't given an ID yet, who can't be asked for by one: FM's placeholder, 4294967295, names nobody. Dates are
+of null is someone FM hasn't given an ID yet, in a list or anywhere else, who can't be asked for by one: FM's placeholder,
+4294967295, names nobody. A person with no `uid` at all is someone FM Starship doesn't read. Dates are
 YYYY-MM-DD. Money is text in the user's own currency, such as "£4.2M", and wages are per the period `wages` names, such as "p/w".
 Money arguments (`value_max`, `wage_max`, `clause_max`, `max_fee`) are full amounts in that currency: 5000000, not 5.
 

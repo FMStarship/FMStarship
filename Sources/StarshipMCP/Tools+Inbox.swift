@@ -162,13 +162,15 @@ extension Toolbox {
         return person(sender, people, job: item.senderJob)
     }
 
-    /// A person a news item names, with the uid the other tools take when FM Starship reads them.
+    /// A person a news item names, with the uid the other tools take when FM Starship reads them. Null for someone FM hasn't
+    /// given an ID yet, as in every list, and none for someone FM Starship doesn't read.
     private static func person(_ person: NewsPerson, _ people: (players: [UInt32: Player], staff: [UInt32: Staff]),
                                job: String? = nil) -> JSON {
         let known: Person? = person.isPlayer ? people.players[person.uid] : people.staff[person.uid] ?? people.players[person.uid]
         let name = known?.name ?? person.name
+        let uid: JSON? = known.map(Output.uid) ?? (person.uid == Person.noID ? .some(.null) : .none)
         return .object(dropping: [
-            ("uid", known.map { .int(Int($0.uid)) }),
+            ("uid", uid),
             ("name", .string(name.isEmpty ? someone : name)),
             ("job", job.map { .string($0) }),
         ])

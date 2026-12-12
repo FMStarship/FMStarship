@@ -205,7 +205,7 @@ public final class SquadOverview: OverviewReport {
         let candidates = session.db.players.filter {
             $0.block != 0 && $0.clubFull != club && $0.loanClubFull != club && !$0.notForSale && $0.ca >= floor && Self.signingAges.contains($0.age)
                 && session.canSign($0)
-                && $0.isNatural(at: slot.position) && $0.wage <= budget.wageRoom && !excluded.contains($0.uid)
+                && $0.isNatural(at: slot.position) && $0.wage <= budget.wageRoom && !excluded.contains($0.index)
         }.stableSorted { $0.ca != $1.ca ? $0.ca > $1.ca : $0.pa > $1.pa }
 
         var found: [(player: Player, rating: RoleBook.Rating, loan: Bool)] = []
@@ -222,7 +222,7 @@ public final class SquadOverview: OverviewReport {
             if found.count >= Self.enough { break }
         }
         guard let best = found.max(by: { $0.rating.score < $1.rating.score }) else { return .nobody("Nobody better would join within budget") }
-        taken.insert(best.player.uid)
+        taken.insert(best.player.index)
 
         let player = best.player
         let display = session.display

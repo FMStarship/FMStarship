@@ -188,6 +188,24 @@ final class InboxToolTests: XCTestCase {
         XCTAssertNil(items[0]["about"])
     }
 
+    /// Someone FM hasn't given an ID yet has a uid of null, as in every list: not FM's placeholder, and not left out as for
+    /// someone FM Starship doesn't read.
+    func testSomeoneWithoutAnIDHasANullUID() throws {
+        let harness = Harness()
+        let newcomer = NewsPerson(uid: Person.noID, index: 800, isPlayer: false, name: "New Doctor")
+        harness.source.inbox?.result = .items(World.inbox() + [
+            InboxItem(serial: 1005, date: GameDate.checked(year: 2026, dayOfYear: 270)!, className: "INJURY_REPORT_NEWS_ITEM",
+                      team: World.firstTeamIndex, sender: newcomer, senderJob: "Doctor",
+                      subject: .injury(player: NewsPerson(uid: 13, index: 13, isPlayer: true, name: "Hurt Player"), injury: "Cut",
+                                       on: GameDate.checked(year: 2026, dayOfYear: 270), days: 3)),
+        ])
+        let answer = try harness.answer("inbox", ["since": "2026-09-27"])
+        let from = try XCTUnwrap(Self.items(answer).first?["from"])
+        XCTAssertEqual(from["name"], "New Doctor")
+        XCTAssertEqual(from["uid"], .null)
+        XCTAssertFalse(answer.text.contains(String(Person.noID)), answer.text)
+    }
+
     /// A contract add-on activated names the player, and for the clause for goals in the season how many and its sum; a
     /// transfer offer confirmed names the person, the other club and the fee, and says what it doesn't give.
     func testAnAddOnActivatedAndAnOfferConfirmed() throws {

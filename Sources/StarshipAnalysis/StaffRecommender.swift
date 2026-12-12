@@ -311,7 +311,8 @@ public struct StaffRecommender {
     }
 
     /// The best people for a job, best first, who pass the options. Nil when cancelled. Only those scoring
-    /// `atLeast` or more count, and nobody in `excluding`; `deepest` stops a job nobody wants reading the whole world.
+    /// `atLeast` or more count, and nobody in `excluding`, by FM's database index; `deepest` stops a job nobody wants reading the
+    /// whole world.
     /// `stoppedAtDeepest` is true when it did, short of `wanted`. With only staff who'd join, `jobChecked` is true when FM
     /// was also asked whether they'd take this job, and only those it says would are listed.
     func search(_ options: StaffSearchOptions, wanted: Int, atLeast: Double? = nil, excluding: Set<UInt32> = [], deepest: Int? = nil,
@@ -329,7 +330,7 @@ public struct StaffRecommender {
         let minWant = keenEnabled && preference >= 0 ? [10, 15, 20, 0][min(max(options.keen, 0), 3)] : 0
 
         var pool = session.db.staff.filter {
-            $0.block != 0 && $0.clubFull != club && !StaffRecommender.boardJobs.contains($0.job) && !excluding.contains($0.uid)
+            $0.block != 0 && $0.clubFull != club && !StaffRecommender.boardJobs.contains($0.job) && !excluding.contains($0.index)
         }
         pool = pool.filter { role.inPool(job: $0.club.isEmpty ? "" : $0.job) }
         if let maxWage { pool = pool.filter { !(Double($0.wage) > maxWage) } }

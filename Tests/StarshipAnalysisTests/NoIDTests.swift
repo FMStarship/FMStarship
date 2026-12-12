@@ -53,6 +53,21 @@ final class NoIDTests: XCTestCase {
         XCTAssertEqual(overview.areas.prefix(4).map(\.coach), ["Gunther Metz", "Gunther Metz", "Daniel Lay", "Daniel Lay"])
     }
 
+    /// The Dashboard lists its prospects by id, and two without an ID are still two.
+    func testTheDashboardsProspectsAreEachTheirOwn() {
+        let session = session()
+        for (offset, player) in session.db.players.enumerated() {
+            player.index = UInt32(300 + offset)
+            player.ca = 100
+            player.pa = 160
+            player.age = offset < 2 ? 18 : 26
+            if offset < 2 { player.uid = Person.noID }
+        }
+        let prospects = ClubDashboard(session: session).prospects
+        XCTAssertEqual(prospects.count, 2)
+        XCTAssertEqual(Set(prospects.map(\.id)).count, 2, "an id each")
+    }
+
     /// The list's Unique ID column, which exports carry, leaves the placeholder out: empty, which an export leaves blank and
     /// the list shows as it shows any cell without a value.
     func testTheirUniqueIDIsEmpty() throws {

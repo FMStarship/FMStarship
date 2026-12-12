@@ -205,7 +205,7 @@ public final class StaffOverview: OverviewReport {
         guard let person = found.people.first else {
             return .nobody(search.beat == nil ? "Nobody would join within your wage room" : "Nobody clearly better would join")
         }
-        taken.insert(person.uid)
+        taken.insert(person.index)
         let score = role.score(person, area: search.area)
         let units = session.display.units
         let details = [person.club.isEmpty ? "Out of work" : person.club, person.age >= 0 ? "Age \(person.age)" : "",

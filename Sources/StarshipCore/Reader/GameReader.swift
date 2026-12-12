@@ -15,7 +15,7 @@ public enum ReadError: Error, CustomStringConvertible {
 /// Reads every person in the game. Port of FM Moleman's GameReader onto the Mac layout: one
 /// parallel sweep of the heap finds the records, then names and clubs are resolved.
 public final class GameReader {
-    private final class Pending {
+    final class Pending {
         let person: Person
         var full: Int64 = 0, first: Int64 = 0, second: Int64 = 0, common: Int64 = 0, nation: Int64 = 0
         var contract: Int64 = 0, currentTeam: Int64 = 0, injuryList: Int64 = 0
@@ -820,7 +820,10 @@ public final class GameReader {
     /// Drops dead copies. Free agents have no contract to ask, so for those keep one record per person,
     /// from the region that holds the most confirmed records, and none from a dead region. One found only there
     /// is someone FM no longer has: its pointers lead into freed memory, where FM's rules can loop for ever.
-    private static func liveRecords(_ pending: [Pending]) -> [Pending] {
+    /// Free agents FM hasn't given an ID yet are left out, while people with a contract are kept with or without one. On a
+    /// live FM 27.2 save most of the 223 free ones were retired people, and 28 were the player record of someone who now has
+    /// a staff record with an ID, at the same database index.
+    static func liveRecords(_ pending: [Pending]) -> [Pending] {
         let live = pending.filter { !$0.stale && !$0.unreadable }
         var confirmed: [Int64: Int] = [:], stale: [Int64: Int] = [:]
         for item in pending where item.contract != 0 && !item.unreadable {
@@ -831,7 +834,7 @@ public final class GameReader {
         var result: [Pending] = []
         for item in live {
             if item.contract != 0 { result.append(item); continue }
-            guard !dead.contains(item.person.block >> 32) else { continue }
+            guard !dead.contains(item.person.block >> 32), item.person.hasID else { continue }
             let uid = item.person.uid
             if let other = best[uid] {
                 let mine = confirmed[item.person.block >> 32] ?? 0, theirs = confirmed[other.person.block >> 32] ?? 0

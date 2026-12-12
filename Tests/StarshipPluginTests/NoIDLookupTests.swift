@@ -20,6 +20,7 @@ final class NoIDLookupTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        GameRules.engine = nil
         Settings.current = saved
         try FileManager.default.removeItem(at: folder)
     }
@@ -35,8 +36,8 @@ final class NoIDLookupTests: XCTestCase {
         return staff
     }
 
-    /// The eight, a coach FM has given an ID, and a player of each kind.
-    private func read(at time: Date = Date(timeIntervalSinceReferenceDate: 800_000_000)) -> (db: Database, doctors: [Staff]) {
+    /// The eight, a coach FM has given an ID, and a player of each kind. A read's time is the clock's, to the nanosecond.
+    private func read(at time: Date = Date(timeIntervalSinceReferenceDate: 800_000_000.123456789)) -> (db: Database, doctors: [Staff]) {
         let db = Database()
         db.readAt = time
         let doctors = ["Jochen Hahne", "Helge Eberbach", "Hauke Mommsen", "Daniel Lay", "Gunther Metz", "Doctor Six", "Doctor Seven",
@@ -95,9 +96,13 @@ final class NoIDLookupTests: XCTestCase {
         let first = read()
         model.install(NewData(first.db))
         let ref = model.ref(first.doctors[3])
+        // Profile and Compare windows are opened with refs, which SwiftUI keeps as JSON: the read's time must come back exact.
         let kept = try JSONDecoder().decode(PersonRef.self, from: JSONEncoder().encode(ref))
         XCTAssertEqual(kept, ref)
+        XCTAssertEqual(kept.readAt, first.db.readAt)
         XCTAssertTrue(model.person(kept) === first.doctors[3])
+        let compared = try JSONDecoder().decode([PersonRef].self, from: JSONEncoder().encode(first.doctors.prefix(2).map(model.ref)))
+        XCTAssertTrue(zip(compared.map(model.person), first.doctors.prefix(2)).allSatisfy { $0 === $1 })
 
         let older = try JSONDecoder().decode(PersonRef.self, from: Data(#"{"uid": 4294967295, "isStaff": true}"#.utf8))
         XCTAssertNil(model.person(older))
@@ -106,6 +111,47 @@ final class NoIDLookupTests: XCTestCase {
         model.install(NewData(second.db))
         XCTAssertNil(model.person(ref))
         XCTAssertTrue(model.person(model.ref(second.doctors[3])) === second.doctors[3])
+    }
+
+    /// FM's rules, answering only how long an injury lasts, and keeping whose it was asked about.
+    private final class Engine: GameRulesEngine {
+        private let lock = NSLock()
+        private var records: [Int64] = []
+        var asked: [Int64] { lock.withLock { records } }
+
+        var supportsInjuryDays: Bool { true }
+        func injuryReturnDays(player: Player) -> Int? {
+            lock.withLock { records.append(player.block) }
+            return 14
+        }
+        func interest(player: Player, team: Int64) -> (transfer: JoinInterest, loan: JoinInterest)? { nil }
+        func staffInterest(staff: Staff, team: Int64, level: Int) -> Bool? { nil }
+        func preferredJob(staff: Staff) -> Int? { nil }
+        func jobPreferences(staff: Staff) -> [UInt8]? { nil }
+        func roleRows(player: Player, team: Int64) -> [RoleRow]? { nil }
+        func seasonStats(player: Player, season: Int) -> SeasonStats? { nil }
+        func form(player: Player) -> String? { nil }
+    }
+
+    /// A cell that needs FM, as Days out does, is asked about once for each person: two without an ID are two.
+    func testCellsAreCheckedForEachOne() throws {
+        let model = AppModel()
+        model.install(NewData(read().db))
+        let engine = Engine()
+        GameRules.engine = engine
+        let injured = (0..<2).map { offset -> Player in
+            let player = Player()
+            player.uid = Person.noID
+            player.block = 0x76_dc65_0000 + Int64(offset) * 0x400
+            player.index = UInt32(900 + offset)
+            player.injury = Injury()
+            return player
+        }
+        let column = try XCTUnwrap(Columns.forPlayers().first { $0.name == "Days out" })
+        for player in injured + injured { model.cellNeedsCheck(player, column) }
+        let deadline = Date().addingTimeInterval(5)
+        while engine.asked.count < 2, Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        XCTAssertEqual(engine.asked.sorted(), injured.map(\.block), "each asked about once")
     }
 
     func testAShortlistNeverGetsThePlaceholder() throws {
