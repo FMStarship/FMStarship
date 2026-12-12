@@ -460,6 +460,22 @@ final class ToolTests: XCTestCase {
         XCTAssertFalse(try harness.answer("search_players").columnNames.contains("League"))
     }
 
+    /// A nation no player in the save has, as Norway in a Norwegian game, where FM says Norge, is refused, not answered as
+    /// nobody found. Only an empty search is checked, and a nation a player has still gives an empty list there.
+    func testSearchPlayersRefusesANationNobodyHas() throws {
+        let harness = Harness()
+        // Only a member of staff is Freedonian: no player.
+        harness.source.database.staff.first { $0.uid == 501 }?.nation = "Freedonia"
+        for nation in ["Norway", "=Mock", "Freedonia"] {
+            XCTAssertEqual(try harness.refusal("search_players", ["nation": .string(nation)]),
+                           "No player in this save has a nationality matching \(nation). FM names nations in the game's language: "
+                            + "Norge, not Norway, in a Norwegian game. A Nation column shows how.")
+        }
+        XCTAssertEqual(try harness.answer("search_staff", ["nation": "Freedonia"])["found"], 1)
+        XCTAssertGreaterThan(try harness.answer("search_players", ["nation": "mock"])["found"]?.int ?? 0, 0)
+        XCTAssertEqual(try harness.answer("search_players", ["nation": "Mock", "age_max": 10])["found"], 0)
+    }
+
     func testNamesAreClearWhereFMsNamesClash() throws {
         let harness = Harness()
         let loaned = try XCTUnwrap(harness.source.database.players.first { $0.uid == 22 })

@@ -215,7 +215,7 @@ extension Toolbox {
         if let nation {
             // search_staff's own nation test, applied before FM is asked, so the best 600 are that nation's.
             let criteria = Self.staffNation(nation, context.visibility)
-            guard context.db.staff.contains(where: criteria.matches) else { throw Self.unknownStaffNation(nation) }
+            guard context.db.staff.contains(where: criteria.matches) else { throw Self.unknownNation(nation, who: "member of staff") }
             options.candidates = { criteria.matches($0) }
         }
         if let keen = try args.choice("wants_job", Self.staffKeenness) { options.keen = Self.staffKeenness.firstIndex(of: keen) ?? 0 }
