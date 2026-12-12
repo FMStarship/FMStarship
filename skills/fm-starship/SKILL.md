@@ -33,7 +33,8 @@ chosen in FM Starship.
 | `squad_rules` | Each competition's squad rules as FM holds them, counted for the first team and for the whole club by FM's own per-player values: FM's number and both counts for each rule, a standing only where the two agree, who counts toward it with their squad, and where the squad is at or past a limit either way. Without `competition`, the club's league and the competitions in its recent and coming fixtures. With `add` or `remove` (players' uids), `if_changed` counts each rule again as if they joined the first team or left |
 | `league_table` | The table of the user's league, or of a named club's league: position, P W D L, goals, points, and the home and away records. It says when a club's competition has no table FM Starship can read. With `competition`, a name the club's fixtures give, such as "UEFA Champions League", the table of that competition's league stage the club is in, such as the league phase, with `lines` (where FM's own places for the stage lead, and the club and points on each line) and `still_to_play`, its matches in the stage from today |
 
-Lists give one compact row per person: `columns` once, then `rows`, with the `uid` first. Use the uid to ask for more. Dates are
+Lists give one compact row per person: `columns` once, then `rows`, with the `uid` first. Use the uid to ask for more. A `uid`
+of null is someone FM hasn't given an ID yet, who can't be asked for by one: FM's placeholder, 4294967295, names nobody. Dates are
 YYYY-MM-DD. Money is text in the user's own currency, such as "£4.2M", and wages are per the period `wages` names, such as "p/w".
 Money arguments (`value_max`, `wage_max`, `clause_max`, `max_fee`) are full amounts in that currency: 5000000, not 5.
 

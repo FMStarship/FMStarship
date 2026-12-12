@@ -230,7 +230,7 @@ extension Toolbox {
             return .object([("contracts_expiring", .array(indexes.map { index in
                 guard let known = names[index] else { return .object([("name", .string(someone + " (database index \(index))"))]) }
                 let here = known.clubFull == club
-                return .object(dropping: [("uid", .int(Int(known.uid))), ("name", .string(known.name)),
+                return .object(dropping: [("uid", Output.uid(known)), ("name", .string(known.name)),
                                           ("job", (known as? Staff).flatMap { Output.text($0.job) }),
                                           ("contract_ends_now", here ? known.contractEnd.map { .string(Output.iso($0)) } : nil),
                                           ("now_at", here ? nil : .string(known.clubFull.isEmpty ? "no club" : known.clubFull))])

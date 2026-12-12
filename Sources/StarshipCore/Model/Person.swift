@@ -50,6 +50,11 @@ public class Person {
 
     public init() {}
 
+    /// The uid FM gives people it hasn't given an ID yet. Several people can have it at once, so it names none of them.
+    public static let noID: UInt32 = 0xFFFF_FFFF
+    /// False for someone FM hasn't given an ID yet, whose uid can't name them.
+    public var hasID: Bool { uid != Person.noID }
+
     public var transferListed: Bool { statusFlags & 1 > 0 }
     public var loanListed: Bool { statusFlags & 2 > 0 }
     public var loanUnavailable: Bool { statusFlags & 64 > 0 }

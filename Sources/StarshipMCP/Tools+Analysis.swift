@@ -53,12 +53,12 @@ extension Toolbox {
         pairs.append(("facts", .object(dashboard.facts.map { ($0.label, Output.text($0.value) ?? .null) })))
         pairs.append(("players_needing_action_now", .int(dashboard.actions)))
         pairs.append(("issues", .array(dashboard.issues.map { issue in
-            .object(dropping: [("uid", issue.person.map { .int(Int($0.uid)) }), ("name", .string(issue.name)),
+            .object(dropping: [("uid", issue.person.map(Output.uid)), ("name", .string(issue.name)),
                                ("issue", Output.text(issue.issue)), ("detail", Output.text(issue.detail))])
         })))
         if dashboard.showsAbility {
             pairs.append(("prospects", .array(dashboard.prospects.map { prospect in
-                .object(dropping: [("uid", .int(Int(prospect.player.uid))), ("name", .string(prospect.player.name)),
+                .object(dropping: [("uid", Output.uid(prospect.player)), ("name", .string(prospect.player.name)),
                                    ("age", prospect.player.age >= 0 ? .int(prospect.player.age) : nil),
                                    ("now_to_likely_peak", Output.text(prospect.path)),
                                    ("verdict", prospect.verdict.map { .string($0.title) }), ("odds", prospect.odds.flatMap(Output.text))])
@@ -301,10 +301,11 @@ extension Toolbox {
                 checks.checkStaffJob(joining, job: question.job, level: question.level)
                 jobAsked = !joining.contains { checks.staffJobKnown($0, job: question.job, level: question.level) == .notAsked }
                 if jobAsked, let column = table.columns.firstIndex(where: { $0.title == "Takes job" }) {
-                    let askedUIDs = Set(joining.map(\.uid))
+                    // Each person, not each uid: people FM hasn't given an ID yet share one.
+                    let asked = Set(joining.map(ObjectIdentifier.init))
                     for index in table.rows.indices.prefix(limit) {
                         guard let person = table.rows[index].person as? Staff, column < table.rows[index].cells.count else { continue }
-                        table.rows[index].cells[column] = askedUIDs.contains(person.uid)
+                        table.rows[index].cells[column] = asked.contains(ObjectIdentifier(person))
                             ? checks.staffJobText(person, job: question.job, level: question.level) : ""
                     }
                 }

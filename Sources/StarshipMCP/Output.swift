@@ -100,10 +100,14 @@ enum Output {
     /// The nation of the person's club, which says whose league a league is.
     static let clubNation = Field(name: "Club nation") { text($0.clubNation) }
 
+    /// A person's uid, or null for someone FM hasn't given an ID yet: FM's placeholder names none of them, so it's never
+    /// offered to be asked for again.
+    static func uid(_ person: Person) -> JSON { person.hasID ? .int(Int(person.uid)) : .null }
+
     /// People as a list: `{"columns": ["uid", ...], "rows": [[uid, ...]]}`.
     static func rows(_ people: [Person], _ fields: [Field]) -> [(String, JSON)] {
         let titles: [JSON] = ["uid"] + fields.map { .string($0.name) }
-        let rows: [JSON] = people.map { person in .array([.int(Int(person.uid))] + fields.map { $0.value(person) ?? .null }) }
+        let rows: [JSON] = people.map { person in .array([uid(person)] + fields.map { $0.value(person) ?? .null }) }
         return [("columns", .array(titles)), ("rows", .array(rows))]
     }
 
@@ -129,7 +133,7 @@ enum Output {
         let kept = table.columns.indices.filter { !dropping.contains(table.columns[$0].title) }
         let titles: [JSON] = ["uid"] + kept.map { .string(table.columns[$0].title) } + extra.map { .string($0.name) }
         let rows: [JSON] = table.rows.prefix(limit ?? table.rows.count).map { row in
-            let uid: JSON = row.person.map { .int(Int($0.uid)) } ?? .null
+            let uid: JSON = row.person.map(Output.uid) ?? .null
             return .array([uid] + kept.map { $0 < row.cells.count ? cell(row.cells[$0]) : .null }
                           + extra.map { field in row.person.flatMap(field.value) ?? .null })
         }

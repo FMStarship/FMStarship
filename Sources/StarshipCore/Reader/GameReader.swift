@@ -1012,8 +1012,10 @@ public final class GameReader {
         let named = players.filter { !$0.name.isEmpty && !$0.name.contains("\u{fffd}") }.count
         if players.count < 1000 { problems.append("only \(players.count) players") }
         if players.contains(where: { $0.pa < $0.ca || $0.pa > 200 }) { problems.append("PA below CA") }
-        if Set(players.map(\.uid)).count != players.count { problems.append("duplicate players") }
-        if Set(database.staff.map(\.uid)).count != database.staff.count { problems.append("duplicate staff") }
+        // People FM hasn't given an ID yet share its placeholder, so they're not duplicates.
+        let numbered = players.filter(\.hasID), numberedStaff = database.staff.filter(\.hasID)
+        if Set(numbered.map(\.uid)).count != numbered.count { problems.append("duplicate players") }
+        if Set(numberedStaff.map(\.uid)).count != numberedStaff.count { problems.append("duplicate staff") }
         if Double(named) < Double(players.count) * 0.95 { problems.append("names unreadable") }
         if Double(players.filter { !$0.club.isEmpty }.count) < Double(players.count) * 0.5 { problems.append("clubs missing") }
         return problems.isEmpty ? "PASS" : "FAIL: " + problems.joined(separator: ", ")

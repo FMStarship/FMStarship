@@ -43,10 +43,16 @@ enum Screen: Hashable {
 package struct PersonRef: Hashable, Codable {
     let uid: UInt32
     let isStaff: Bool
+    /// For someone FM hasn't given an ID yet, whose uid is FM's placeholder: their record, and when the read they're in was
+    /// made. Only that read finds them by it.
+    let block: Int64?
+    let readAt: Date?
 
-    init(_ person: Person) {
+    init(_ person: Person, readAt: Date?) {
         uid = person.uid
         isStaff = person is Staff
+        block = person.hasID ? nil : person.block
+        self.readAt = person.hasID ? nil : readAt
     }
 }
 
@@ -198,6 +204,8 @@ package final class AppModel: ObservableObject {
     private var following = false
     private var playersByUID: [UInt32: Player] = [:]
     private var staffByUID: [UInt32: Staff] = [:]
+    /// People FM hasn't given an ID yet, who aren't in the two above: they share FM's placeholder for a uid.
+    private var withoutID: [Person] = []
     private var laterChecks = LaterChecks()
     /// The save and day a read was started for on showing the window, so that showing it again starts no more for them.
     private var readOnShowFor: SaveProgress?
@@ -505,8 +513,9 @@ package final class AppModel: ObservableObject {
         reloadColumns()
 
         self.database = database
-        playersByUID = Dictionary(database.players.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
-        staffByUID = Dictionary(database.staff.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+        playersByUID = Dictionary(database.players.filter(\.hasID).map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+        staffByUID = Dictionary(database.staff.filter(\.hasID).map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+        withoutID = database.players.filter { !$0.hasID } + database.staff.filter { !$0.hasID }
         playerOptions = data.playerOptions
         staffOptions = data.staffOptions
         for keyPath in [\AppModel.playerFilter, \.squadPlayerFilter, \.listPlayerFilter] { self[keyPath: keyPath].fill(playerOptions) }
@@ -1077,7 +1086,7 @@ package final class AppModel: ObservableObject {
             var line = "Shortlist \"\(openShortlist.name)\": \(rowsShown.formatted()) of \(openShortlist.uids.count.formatted()) shown"
             if !openShortlist.isStaff, let club = session?.club.name, !club.isEmpty, let database {
                 let uids = Set(openShortlist.uids)
-                let mine = database.players.filter { $0.clubFull == club && uids.contains($0.uid) }.count
+                let mine = database.players.filter { $0.clubFull == club && $0.hasID && uids.contains($0.uid) }.count
                 if mine > 0 { line += " (\(mine) already at \(club) left out)" }
             }
             return line + "  ·  double-click for the full profile"
@@ -1133,15 +1142,22 @@ package final class AppModel: ObservableObject {
 
     // MARK: People
 
+    /// Someone FM hasn't given an ID yet is found by their record, and only in the read the ref was made from: in another
+    /// they may be someone else, so they're nobody.
     func person(_ ref: PersonRef) -> Person? {
-        ref.isStaff ? staffByUID[ref.uid] : playersByUID[ref.uid]
+        guard let block = ref.block else { return ref.isStaff ? staffByUID[ref.uid] : playersByUID[ref.uid] }
+        guard let readAt = ref.readAt, readAt == database?.readAt else { return nil }
+        let found = withoutID.filter { ($0 is Staff) == ref.isStaff && $0.block == block }
+        return found.count == 1 ? found.first : nil
     }
+
+    func ref(_ person: Person) -> PersonRef { PersonRef(person, readAt: database?.readAt) }
 
     func openProfile(_ person: Person) {
         if let openInsideGame {
-            openInsideGame(.profile(PersonRef(person)))
+            openInsideGame(.profile(ref(person)))
         } else {
-            openWindow?(id: WindowID.profile, value: PersonRef(person))
+            openWindow?(id: WindowID.profile, value: ref(person))
         }
     }
 
@@ -1154,9 +1170,9 @@ package final class AppModel: ObservableObject {
     func compare(_ people: [Person]) {
         guard Self.canCompare(people) else { return }
         if let openInsideGame {
-            openInsideGame(.compare(people.map(PersonRef.init)))
+            openInsideGame(.compare(people.map(ref)))
         } else {
-            openWindow?(id: WindowID.compare, value: people.map(PersonRef.init))
+            openWindow?(id: WindowID.compare, value: people.map(ref))
         }
     }
 
@@ -1168,7 +1184,7 @@ package final class AppModel: ObservableObject {
         let who = people.count == 1 ? first.name : "\(people.count) \(isStaff ? "staff" : "players")"
         var removal: [MenuEntry] = []
         if screen == .shortlists, let open = openShortlist, open.isStaff == isStaff {
-            let onIt = people.filter { open.uids.contains($0.uid) }
+            let onIt = people.filter { $0.hasID && open.uids.contains($0.uid) }
             removal = [MenuEntry("Remove \(who) from \"\(open.name)\"", enabled: !onIt.isEmpty) { [weak self] in
                 self?.removeFromOpenShortlist(onIt)
             }]
@@ -1274,9 +1290,10 @@ private struct LaterChecks {
     private var asked = Set<String>()
     var running = false
 
-    /// False if already asked: an answer of "don't know" mustn't be asked for again on every redraw.
+    /// False if already asked: an answer of "don't know" mustn't be asked for again on every redraw. By FM's index, as
+    /// `RulesState` keeps the answers, since people FM hasn't given an ID yet share a uid.
     mutating func begin(_ person: Person, column: String) -> Bool {
-        let key = "\(column)|\(person is Staff ? "s" : "p")\(person.uid)"
+        let key = "\(column)|\(person is Staff ? "s" : "p")\(person.index)"
         guard asked.insert(key).inserted else { return false }
         waiting.append(Item(person: person, column: column))
         return true

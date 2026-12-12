@@ -91,7 +91,8 @@ public final class StaffOverview: OverviewReport {
             let place = level > 0 ? "\(recommender.levelNames[level]) \(job)" : job
             let lookup = OverviewRow.Lookup.staff(role: role, level: level, area: -1)
             if let staff = entry.staff, let score = entry.score {
-                let id = "\(role.id)|\(level)|\(staff.uid)"
+                // Someone FM hasn't given an ID yet by their record, as others may share FM's placeholder.
+                let id = "\(role.id)|\(level)|\(staff.hasID ? "\(staff.uid)" : "record \(staff.block)")"
                 let end = staff.contractEnd
                 let leaving = end.flatMap { $0 <= soon ? "Contract ends \(NetFormat.monthYear($0))" : nil }
                 let detail = [staff.age >= 0 ? "Age \(staff.age)" : "", entry.rank, units.wageText(staff.wage, suffix: true)]
@@ -119,11 +120,11 @@ public final class StaffOverview: OverviewReport {
         }, by: \.clubFull).values
 
         var areas: [TrainingArea] = []
-        var bestIn: [UInt32: Int] = [:]
+        var bestIn: [ObjectIdentifier: Int] = [:]
         for (index, name) in Names.areasLong.enumerated() {
             let best = mine.max { Self.rating($0, index) < Self.rating($1, index) }
             let stars = best.map { Self.rating($0, index) } ?? 0
-            if stars > 0, let best { bestIn[best.uid, default: 0] += 1 }
+            if stars > 0, let best { bestIn[ObjectIdentifier(best), default: 0] += 1 }
             let others = rivals.map { $0.map { Self.rating($0, index) }.max() ?? 0 }.sorted()
             let standing: Standing = stars > 0 ? .of(stars, against: others) : .missing
             let rank = others.isEmpty ? "" : "\(StaffReview.ordinal(others.filter { $0 > stars }.count + 1)) of \(others.count + 1)"
@@ -143,8 +144,8 @@ public final class StaffOverview: OverviewReport {
             a.element.standing != b.element.standing ? a.element.standing < b.element.standing : a.offset < b.offset
         }.map(\.element)
 
-        coachNote = bestIn.max { $0.value < $1.value }.flatMap { uid, count in
-            guard count >= 3, let coach = mine.first(where: { $0.uid == uid }) else { return nil }
+        coachNote = bestIn.max { $0.value < $1.value }.flatMap { best, count in
+            guard count >= 3, let coach = mine.first(where: { ObjectIdentifier($0) == best }) else { return nil }
             return "\(coach.name) is your best coach in \(count) of \(Names.areasLong.count) areas. A coach's stars fall when they take on more than one."
         }
 
