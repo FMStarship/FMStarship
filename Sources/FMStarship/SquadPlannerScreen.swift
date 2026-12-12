@@ -203,8 +203,9 @@ struct SquadPlannerScreen: View {
             }
             .padding(.trailing, -Self.scrollerRoom)
         } else {
-            ContentUnavailableView("The best eleven needs the live game", systemImage: "sportscourt",
-                                   description: Text("Press Load Save with Football Manager running."))
+            let missing = TacticScreenMissing.of(model.session)
+            ContentUnavailableView(missing.title("The best eleven"), systemImage: "sportscourt",
+                                   description: Text(missing.detail("The best eleven")))
         }
     }
 

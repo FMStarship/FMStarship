@@ -3,9 +3,10 @@ import StarshipAnalysis
 import StarshipCore
 import XCTest
 
-/// The squad overview starts from the user's tactic in FM. A read of the live game can miss the tactic while everything else
-/// is there, as the first read of a new Barcelona save did, and then the overview says so instead of asking for the live game.
-final class SquadOverviewMissingTests: XCTestCase {
+/// The squad overview and the best eleven start from the user's tactic in FM. A read of the live game can miss the tactic while
+/// everything else is there, as the first read of a new Barcelona save did, and then they say so instead of asking for the
+/// live game.
+final class TacticScreenMissingTests: XCTestCase {
     /// FM's rules, answering nothing: the overview only needs them to be there.
     private final class Engine: GameRulesEngine, PositionalRoleEngine {
         var supportsInjuryDays: Bool { false }
@@ -49,28 +50,35 @@ final class SquadOverviewMissingTests: XCTestCase {
         GameRules.engine = Engine()
         let session = session(withTactic: false)
         XCTAssertNil(SquadOverview(session: session), "no overview without the tactic")
-        let missing = SquadOverviewMissing.of(session)
+        XCTAssertNil(BestEleven(session: session), "no best eleven without the tactic")
+        let missing = TacticScreenMissing.of(session)
         XCTAssertEqual(missing, .tactic)
-        XCTAssertEqual(missing.title, "FM Starship couldn't find your tactic")
-        for text in [missing.title, missing.detail, missing.line] {
+        for screen in ["The squad overview", "The best eleven"] {
+            XCTAssertEqual(missing.title(screen), "FM Starship couldn't find your tactic")
+            XCTAssertEqual(missing.detail(screen), "\(screen) starts from your tactic in FM, and this read of your save didn't find it. "
+                           + "Press Load Save to read it again.")
+        }
+        for text in [missing.title("The best eleven"), missing.detail("The best eleven"), missing.line] {
             XCTAssertNil(text.range(of: "live game"), text)
             XCTAssertNil(text.range(of: "running"), text)
         }
-        XCTAssertTrue(missing.detail.hasSuffix("Press Load Save to read it again."))
         XCTAssertTrue(missing.line.hasSuffix("Press Load Save to read it again."))
     }
 
-    /// Before Load Save, with a snapshot, or once FM has closed, there are no rules to ask, so it's still the live game it needs.
-    func testWithoutTheLiveGameItAsksForIt() {
-        XCTAssertEqual(SquadOverviewMissing.of(nil), .liveGame)
-        XCTAssertEqual(SquadOverviewMissing.of(session(withTactic: false)), .liveGame)
-        XCTAssertEqual(SquadOverviewMissing.liveGame.title, "The squad overview needs the live game")
-        XCTAssertEqual(SquadOverviewMissing.liveGame.detail, "Press Load Save with Football Manager running.")
-        XCTAssertEqual(SquadOverviewMissing.liveGame.line, "Needs the live game. Start FM from here and press Load Save.")
+    /// Before Load Save, with a snapshot, or once FM has closed, there are no rules to ask, so it's still the live game they
+    /// need, in today's words.
+    func testWithoutTheLiveGameTheyAskForIt() {
+        XCTAssertEqual(TacticScreenMissing.of(nil), .liveGame)
+        XCTAssertEqual(TacticScreenMissing.of(session(withTactic: false)), .liveGame)
+        let missing = TacticScreenMissing.liveGame
+        XCTAssertEqual(missing.title("The squad overview"), "The squad overview needs the live game")
+        XCTAssertEqual(missing.title("The best eleven"), "The best eleven needs the live game")
+        XCTAssertEqual(missing.detail("The best eleven"), "Press Load Save with Football Manager running.")
+        XCTAssertEqual(missing.line, "Needs the live game. Start FM from here and press Load Save.")
     }
 
     func testATacticThatWasReadIsntMissing() {
         GameRules.engine = Engine()
-        XCTAssertEqual(SquadOverviewMissing.of(session(withTactic: true)), .liveGame)
+        XCTAssertEqual(TacticScreenMissing.of(session(withTactic: true)), .liveGame)
     }
 }

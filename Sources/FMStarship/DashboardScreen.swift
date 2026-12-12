@@ -87,7 +87,7 @@ struct DashboardScreen: View {
     private var decisions: some View {
         VStack(spacing: Metric.gap) {
             OverviewPreview(state: model.squadOverview, title: "Your team", screen: .squadOverview, limit: Self.teamRows, placeWidth: 58,
-                            allClear: "Nothing in the team needs work.", unavailable: SquadOverviewMissing.of(model.session).line)
+                            allClear: "Nothing in the team needs work.", unavailable: TacticScreenMissing.of(model.session).line)
             OverviewPreview(state: model.staffOverview, title: "Your backroom", screen: .staffOverview, limit: Self.staffRows, placeWidth: 132,
                             allClear: "Nothing in the backroom needs work.", unavailable: "")
         }

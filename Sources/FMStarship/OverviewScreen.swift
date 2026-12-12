@@ -430,30 +430,31 @@ private struct StaffMap: View {
 
 // MARK: Squad
 
-/// Why there's no squad overview. It starts from the user's tactic in FM, and a read of the live game can miss the tactic
-/// when everything else is there, so it doesn't then ask for the live game.
-enum SquadOverviewMissing: Equatable {
+/// Why a screen that starts from the user's tactic in FM, the squad overview or the best eleven, has nothing to show. A read
+/// of the live game can miss the tactic when everything else is there, so it doesn't then ask for the live game.
+enum TacticScreenMissing: Equatable {
     /// No live game with FM's rules on, as with a snapshot, once FM has closed, or before Load Save.
     case liveGame
     /// The live game was read, with FM's rules on, but not the club's tactic.
     case tactic
 
-    static func of(_ session: AnalysisSession?) -> SquadOverviewMissing {
+    static func of(_ session: AnalysisSession?) -> TacticScreenMissing {
         guard let session, session.db.tactics[session.club.team] == nil, RoleBook(session) != nil else { return .liveGame }
         return .tactic
     }
 
-    var title: String {
+    /// `screen` is the screen's name at the start of a sentence, such as "The squad overview".
+    func title(_ screen: String) -> String {
         switch self {
-        case .liveGame: return "The squad overview needs the live game"
+        case .liveGame: return "\(screen) needs the live game"
         case .tactic: return "FM Starship couldn't find your tactic"
         }
     }
 
-    var detail: String {
+    func detail(_ screen: String) -> String {
         switch self {
         case .liveGame: return "Press Load Save with Football Manager running."
-        case .tactic: return "The squad overview starts from your tactic in FM, and this read of your save didn't find it. Press Load Save to read it again."
+        case .tactic: return "\(screen) starts from your tactic in FM, and this read of your save didn't find it. Press Load Save to read it again."
         }
     }
 
@@ -471,8 +472,9 @@ struct SquadOverviewScreen: View {
     let state: OverviewState
 
     var body: some View {
-        let missing = SquadOverviewMissing.of(model.session)
-        OverviewScreen(state: state, unavailable: missing.title, unavailableDetail: missing.detail, placeWidth: 58, mapWidth: 404) { report in
+        let missing = TacticScreenMissing.of(model.session)
+        OverviewScreen(state: state, unavailable: missing.title("The squad overview"), unavailableDetail: missing.detail("The squad overview"),
+                       placeWidth: 58, mapWidth: 404) { report in
             if let overview = report as? SquadOverview {
                 Panel(title: "Your eleven", note: "Coloured by how each place stands against the league. Click a name for the profile.") {
                     DepthBoard(places: overview.places).padding(.horizontal, 10).padding(.bottom, 10)
