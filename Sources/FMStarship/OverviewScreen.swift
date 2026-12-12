@@ -92,16 +92,18 @@ struct OverviewScreen<Map: View>: View {
     @ObservedObject private var job: BackgroundJob<any OverviewReport>
     @ObservedObject private var finder: BackgroundJob<Bool>
     private let unavailable: String
+    private let unavailableDetail: String
     private let placeWidth: CGFloat
     private let mapWidth: CGFloat
     private let map: (any OverviewReport) -> Map
 
-    init(state: OverviewState, unavailable: String, placeWidth: CGFloat, mapWidth: CGFloat,
-         @ViewBuilder map: @escaping (any OverviewReport) -> Map) {
+    init(state: OverviewState, unavailable: String, unavailableDetail: String = "Press Load Save with Football Manager running.",
+         placeWidth: CGFloat, mapWidth: CGFloat, @ViewBuilder map: @escaping (any OverviewReport) -> Map) {
         self.state = state
         job = state.job
         finder = state.finder
         self.unavailable = unavailable
+        self.unavailableDetail = unavailableDetail
         self.placeWidth = placeWidth
         self.mapWidth = mapWidth
         self.map = map
@@ -131,7 +133,7 @@ struct OverviewScreen<Map: View>: View {
                     Spacer(minLength: 0)
                 }
             } else {
-                ContentUnavailableView(unavailable, systemImage: "sportscourt", description: Text("Press Load Save with Football Manager running."))
+                ContentUnavailableView(unavailable, systemImage: "sportscourt", description: Text(unavailableDetail))
             }
         }
         .padding(Metric.gutter)
@@ -428,11 +430,49 @@ private struct StaffMap: View {
 
 // MARK: Squad
 
+/// Why there's no squad overview. It starts from the user's tactic in FM, and a read of the live game can miss the tactic
+/// when everything else is there, so it doesn't then ask for the live game.
+enum SquadOverviewMissing: Equatable {
+    /// No live game with FM's rules on, as with a snapshot, once FM has closed, or before Load Save.
+    case liveGame
+    /// The live game was read, with FM's rules on, but not the club's tactic.
+    case tactic
+
+    static func of(_ session: AnalysisSession?) -> SquadOverviewMissing {
+        guard let session, session.db.tactics[session.club.team] == nil, RoleBook(session) != nil else { return .liveGame }
+        return .tactic
+    }
+
+    var title: String {
+        switch self {
+        case .liveGame: return "The squad overview needs the live game"
+        case .tactic: return "FM Starship couldn't find your tactic"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .liveGame: return "Press Load Save with Football Manager running."
+        case .tactic: return "The squad overview starts from your tactic in FM, and this read of your save didn't find it. Press Load Save to read it again."
+        }
+    }
+
+    /// The Dashboard's line, under Your team.
+    var line: String {
+        switch self {
+        case .liveGame: return "Needs the live game. Start FM from here and press Load Save."
+        case .tactic: return "FM Starship couldn't find your tactic in this read of your save. Press Load Save to read it again."
+        }
+    }
+}
+
 struct SquadOverviewScreen: View {
+    @EnvironmentObject private var model: AppModel
     let state: OverviewState
 
     var body: some View {
-        OverviewScreen(state: state, unavailable: "The squad overview needs the live game", placeWidth: 58, mapWidth: 404) { report in
+        let missing = SquadOverviewMissing.of(model.session)
+        OverviewScreen(state: state, unavailable: missing.title, unavailableDetail: missing.detail, placeWidth: 58, mapWidth: 404) { report in
             if let overview = report as? SquadOverview {
                 Panel(title: "Your eleven", note: "Coloured by how each place stands against the league. Click a name for the profile.") {
                     DepthBoard(places: overview.places).padding(.horizontal, 10).padding(.bottom, 10)
