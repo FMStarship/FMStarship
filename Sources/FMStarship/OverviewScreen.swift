@@ -32,6 +32,8 @@ final class OverviewState: ObservableObject {
 
     func refresh() {
         guard let session = model.session else { return }
+        // Another read's report isn't this one's, even when this one gives none, as when the tactic wasn't found.
+        if shownFor != model.analysisVersion { job.clear() }
         shownFor = model.analysisVersion
         finder.cancel()
         hires = [:]
@@ -437,10 +439,12 @@ enum TacticScreenMissing: Equatable {
     case liveGame
     /// The live game was read, with FM's rules on, but not the club's tactic.
     case tactic
+    /// The live game and the tactic are there, but the screen wasn't worked out, as when it was stopped first.
+    case notWorkedOut
 
     static func of(_ session: AnalysisSession?) -> TacticScreenMissing {
-        guard let session, session.db.tactics[session.club.team] == nil, RoleBook(session) != nil else { return .liveGame }
-        return .tactic
+        guard let session, RoleBook(session) != nil else { return .liveGame }
+        return session.db.tactics[session.club.team] == nil ? .tactic : .notWorkedOut
     }
 
     /// `screen` is the screen's name at the start of a sentence, such as "The squad overview".
@@ -448,13 +452,16 @@ enum TacticScreenMissing: Equatable {
         switch self {
         case .liveGame: return "\(screen) needs the live game"
         case .tactic: return "FM Starship couldn't find your tactic"
+        case .notWorkedOut: return "\(screen) wasn't worked out"
         }
     }
 
     func detail(_ screen: String) -> String {
         switch self {
         case .liveGame: return "Press Load Save with Football Manager running."
-        case .tactic: return "\(screen) starts from your tactic in FM, and this read of your save didn't find it. Press Load Save to read it again."
+        case .tactic: return "\(screen) starts from your tactic in FM, and this read of your save didn't find it. Press Load Save to read it again. "
+            + Self.keepsHappening
+        case .notWorkedOut: return "Press Load Save to work it out."
         }
     }
 
@@ -462,9 +469,13 @@ enum TacticScreenMissing: Equatable {
     var line: String {
         switch self {
         case .liveGame: return "Needs the live game. Start FM from here and press Load Save."
-        case .tactic: return "FM Starship couldn't find your tactic in this read of your save. Press Load Save to read it again."
+        case .tactic: return "FM Starship couldn't find your tactic in this read of your save. Press Load Save to read it again. "
+            + Self.keepsHappening
+        case .notWorkedOut: return "Not worked out. Press Load Save to work it out."
         }
     }
+
+    private static let keepsHappening = "If it keeps happening, see Help > Compatibility."
 }
 
 struct SquadOverviewScreen: View {
