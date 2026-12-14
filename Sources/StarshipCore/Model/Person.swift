@@ -35,6 +35,8 @@ public class Person {
     public var listedDay = 0
     public var teamIndex: UInt32 = 0
     public var clubObject: Int64 = 0
+    /// The competition object of `league`, which tells apart leagues of one name and holds clubs from other nations.
+    public var leagueObject: Int64 = 0
     public var loanClubObject: Int64 = 0
     public var endYear = 0
     public var endDay = 0

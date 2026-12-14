@@ -115,7 +115,8 @@ final class FakeEngine: GameRulesEngine, PositionalRoleEngine, StaffLimitsEngine
     /// FM's performance stats, made up. Numbers 1 and 10 played every league match (450 minutes), 9 four of them (360) and
     /// the cup match (90), and 11 came on for 45 minutes, under FM's 90 for a distance per 90. Nobody else has played. A
     /// player's figure per 90 is the stat's base below times 1 for numbers 1 and 9, 2 for 10 and 4 for 11, and his total is
-    /// that times his minutes / 90; FM gives its own per-90 figure except for tackles attempted and fouls, as FM does.
+    /// that times his minutes / 90, except that number 10 has made no blocks; FM gives its own per-90 figure except for tackles
+    /// attempted and fouls, as FM's player stats do.
     func playerStats(player: Player, season: Int, stats: [PlayerStat]) -> PlayerStatLine? {
         if failingScopes.contains(season) { return nil }
         let league: [UInt32: Int] = [1: 450, 9: 360, 10: 450, 11: 45]
@@ -133,6 +134,7 @@ final class FakeEngine: GameRulesEngine, PositionalRoleEngine, StaffLimitsEngine
                                         .shotsOnTargetPercent: .shotsOnTarget][stat] ?? stat
                 return total(made) / total(attempts) * 100
             }
+            if stat == .blocks, player.uid == 10 { return 0 }
             return (FakeEngine.statBase[stat] ?? 0) * factor * Double(minutes) / 90
         }
         return PlayerStatLine.read(minutes: minutes, goalkeeper: PlayerStat.goalkeeper(player), stats: stats, total: total, per90: { stat in
@@ -408,6 +410,7 @@ enum World {
         player.clubNation = "Mockovia"
         player.nation = "Mockovia"
         player.league = "Mock League"
+        player.leagueObject = World.leagueObject
         player.squad = squad
         player.age = age
         player.ca = ca
@@ -657,6 +660,8 @@ enum World {
     static let team: Int64 = 1, rivalsTeam: Int64 = 2, otherTeam: Int64 = 3, minnowsTeam: Int64 = 4
     static let otherTown = "Other Town", minnows = "Minnows FC"
     static let leagueIndex: UInt32 = 9, cupIndex: UInt32 = 12
+    /// Mock League's competition object, as the reader keeps it for each person.
+    static let leagueObject: Int64 = 0x5000
     /// Days of 2026: 13 and 20 September, league; 23 September, cup; 4 October, league, and 11 October, cup, to come.
     static let firstMatch = 256, secondMatch = 263, cupMatch = 266, nextMatch = 277, laterMatch = 284
 

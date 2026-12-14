@@ -352,12 +352,12 @@ public final class RulesEngine: GameRulesEngine {
     }
 
     /// Each `PlayerStat`'s id in FM's stat function, as FM27 numbers them, so `statID` doesn't shift them: its total, its
-    /// per-90 figure where FM has one, and what to multiply the total by (FM keeps expected assists in hundredths). The ids
-    /// are the ones FM's own player stats ask for under each stat's name; the per-90 ids of tackles attempted and of the
-    /// fouls, which FM's player stats don't ask for, are worked out from the total instead. Checked on 27.2.0, 14 Dec 2026:
-    /// each per-90 figure was the total × 90 / minutes and each percentage the stat over its attempts, for all 1,220
-    /// players with minutes in Spain's first division, and shots, shots on target, fouls, goals and minutes matched
-    /// Barcelona's players' match records.
+    /// per-90 figure where FM's player stats show one, and what to multiply the total by (FM keeps expected assists in
+    /// hundredths). The ids are the ones FM's own player stats ask for under each stat's name. They show no per-90 figure of
+    /// tackles attempted or the fouls, so those are worked out from the total. Checked on 27.2.0, 14 Dec 2026: each per-90
+    /// figure was the total × 90 / minutes, except that FM leaves distance at 0 under 90 minutes, and each percentage the
+    /// stat over its attempts, for all 1,220 players with minutes of the 2,330 in Spain's top men's and women's leagues; and
+    /// shots, shots on target, fouls, goals and minutes matched Barcelona's players' match records.
     static let playerStatIDs: [PlayerStat: (total: UInt64, per90: UInt64?, scale: Double)] = [
         .headersAttempted: (8, 100, 1), .headersWon: (9, 101, 1), .headersWonPercent: (124, nil, 1),
         .passesAttempted: (4, 96, 1), .passesCompleted: (5, 97, 1), .passCompletion: (122, nil, 1),
@@ -435,21 +435,34 @@ public final class RulesEngine: GameRulesEngine {
     public func playerStats(player: Player, season scope: Int, stats: [PlayerStat]) -> PlayerStatLine? {
         do {
             let container = try statsContainer(player)
-            guard container != 0 else { return nil }
-            let minutes = Int(try stat(container, 74, scope: scope))
-            return try PlayerStatLine.read(minutes: minutes, goalkeeper: PlayerStat.goalkeeper(player), stats: stats, total: { wanted in
-                guard let ids = RulesEngine.playerStatIDs[wanted] else { throw BadStat(id: -1, value: 0) }
-                return try stat(container, fm27: ids.total, scope: scope) * ids.scale
-            }, per90: { wanted in
-                guard let id = RulesEngine.playerStatIDs[wanted]?.per90 else { return nil }
-                return try stat(container, fm27: id, scope: scope)
-            })
+            guard container != 0 else {
+                failureLock.lock()
+                failure = "\(player.name) has no stats container"
+                failureLock.unlock()
+                return nil
+            }
+            return try RulesEngine.playerStatLine(player: player, stats: stats) { try stat(container, fm27: $0, scope: scope) }
         } catch {
             failureLock.lock()
             failure = "\(error)"
             failureLock.unlock()
             return nil
         }
+    }
+
+    /// A player's line from FM's stats in one scope: `stat` gives a stat by FM27's own id. His minutes, then each stat's
+    /// total and FM's per-90 figure by `playerStatIDs`, and whether he's a goalkeeper from his rating there.
+    static func playerStatLine(player: Player, stats: [PlayerStat], stat: (UInt64) throws -> Double) throws -> PlayerStatLine {
+        let minutesID = statID(74)
+        let found = try stat(minutesID)
+        guard let minutes = wholeStat(found) else { throw BadStat(id: Int(truncatingIfNeeded: minutesID), value: found) }
+        return try PlayerStatLine.read(minutes: minutes, goalkeeper: PlayerStat.goalkeeper(player), stats: stats, total: { wanted in
+            guard let ids = playerStatIDs[wanted] else { throw BadStat(id: -1, value: 0) }
+            return try stat(ids.total) * ids.scale
+        }, per90: { wanted in
+            guard let id = playerStatIDs[wanted]?.per90 else { return nil }
+            return try stat(id)
+        })
     }
 
     /// One of the game's staff tables: a row of totals, plus one row per team at the club.

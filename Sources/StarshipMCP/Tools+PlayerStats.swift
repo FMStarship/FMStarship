@@ -18,15 +18,16 @@ extension Toolbox {
         + "loan); league, cup and continental are FM's split of it, which doesn't name the cup or continental competition. "
         + "Friendlies and internationals aren't in any. So a player is listed under the club he plays for now, in his squad "
         + "there: a loanee under his loan club, and squad On loan lists the club's own players out on loan, with the club "
-        + "they're at. Per 90 is FM's own figure per 90 minutes of his minutes in that competition; FM has none of its own for "
-        + "tackles attempted and fouls, so those are the total × 90 / minutes, which is what FM's own figures come to. A "
-        + "percentage is of attempts and is the same in totals and per 90, empty when there were no attempts. Distance covered "
-        + "is in kilometres; FM gives no distance per 90 under 90 minutes, so that's empty then. Tackles completed is FM's "
-        + "tackles won. Clear cut chances created are FM's chances created: its Chances created per 90 minutes is that per 90. "
-        + "Expected assists is FM's xA. A goalkeeper (FM's goalkeeping rating 15 or more) has no headers, tackles, clearances or "
-        + "blocks: FM keeps his saves and penalties in those stats and leaves them out of his. Empty stats with 0 minutes: he "
-        + "hasn't played in it. \"not available\": FM's stats didn't answer for him, which isn't 0. Not here: FM's other player "
-        + "stats, such as pressures, crosses and expected goals, which haven't been checked for this."
+        + "they're at. Per 90 is FM's own figure per 90 minutes of his minutes in that competition; FM's player stats show none "
+        + "for tackles attempted and fouls, so those are worked out: the total × 90 / minutes, which is what FM's own figures "
+        + "come to. A percentage is of attempts and is the same in totals and per 90, empty when there were no attempts. "
+        + "Distance covered is in kilometres; FM gives no distance per 90 under 90 minutes, so that's empty then. Tackles "
+        + "completed is FM's tackles won. Clear cut chances created are FM's chances created: its Chances created per 90 "
+        + "minutes is that per 90. Expected assists is FM's xA. A goalkeeper (FM's goalkeeping rating 15 or more) has no "
+        + "headers, tackles, clearances or blocks: FM keeps his saves and penalties in those stats and leaves them out of his. "
+        + "Empty stats with 0 minutes: he hasn't played in it. \"not available\": FM's stats didn't answer for him, which isn't "
+        + "0. Not here: FM's other player stats, such as pressures, crosses and expected goals, which haven't been checked for "
+        + "this."
 
     func playerStats(_ args: Arguments, _ context: CallContext) throws -> JSON {
         guard let engine = context.read.engine else {
@@ -63,7 +64,6 @@ extension Toolbox {
             clubs = league.clubs
             pairs.append(("league", .string(league.name)))
             pairs.append(("clubs", .int(clubs.count)))
-            if let side = league.side { pairs.append(("side", .string(side))) }
         } else {
             pairs.append(("club", .string(club)))
         }
@@ -180,21 +180,18 @@ extension Toolbox {
         return .stat(stat)
     }
 
-    /// A club's league, as its first team's players have it, and the clubs in it from the same nation and side of FM's men's
-    /// and women's football, as countries can share a league's name and a women's league can have a men's.
-    static func league(of club: String, _ db: Database) throws -> (name: String, clubs: Set<String>, side: String?) {
+    /// A club's league, as its first team's players have it, and the clubs whose first team plays in that same competition.
+    /// By the competition itself, not its name or the clubs' nation: countries can share a league's name, a women's league
+    /// can have a men's, and a league can hold clubs from other nations, as Ligue 1 holds Monaco.
+    static func league(of club: String, _ db: Database) throws -> (name: String, clubs: Set<String>) {
         let first = db.players.filter { $0.clubFull == club && $0.loanClub.isEmpty && $0.squad == "First team" }
-        guard let one = first.first(where: { !$0.league.isEmpty }) else {
+        guard let one = first.first(where: { $0.leagueObject != 0 }) else {
             throw ToolError("FM Starship doesn't know \(club)'s league, so it can't rank one.")
         }
-        var side: String?
         let clubs = Set(db.players.filter { player in
-            guard player.squad == "First team", player.loanClub.isEmpty, player.league == one.league,
-                  player.clubNation == one.clubNation else { return false }
-            return !db.knowsSides || player.isWoman == one.isWoman
+            player.squad == "First team" && player.loanClub.isEmpty && player.leagueObject == one.leagueObject
         }.map(\.clubFull))
-        if !db.knowsSides { side = "Men's and women's football together: FM Starship couldn't tell them apart on this build of FM." }
-        return (one.league, clubs, side)
+        return (one.league, clubs)
     }
 
     /// A stat for an answer: whole when it is, else to two decimals.

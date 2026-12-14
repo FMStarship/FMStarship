@@ -3,7 +3,7 @@ import StarshipCore
 import StarshipSearch
 import XCTest
 
-/// Players' performance stats from FM's own stats: per 90 as FM gives it, or worked out where FM has no figure of its own,
+/// Players' performance stats from FM's own stats: per 90 as FM gives it, or worked out where FM's player stats show none,
 /// the ranking, and nothing standing in for a figure FM didn't give.
 final class PlayerStatsToolTests: XCTestCase {
     override func tearDown() {
@@ -51,7 +51,7 @@ final class PlayerStatsToolTests: XCTestCase {
         XCTAssertEqual(cup[10]?["Minutes"], 0)
     }
 
-    /// FM keeps no per-90 figure of tackles attempted or fouls, so those are the total × 90 / minutes.
+    /// FM's player stats show no per-90 figure of tackles attempted or fouls, so those are the total × 90 / minutes.
     func testAPer90FMHasNoFigureForIsTheTotalOverNinetyMinutes() throws {
         let harness = Harness()
         let per90 = Self.rows(try harness.answer("player_stats", ["competition": "league", "stats": ["Tackles attempted", "Fouls made"]]))
@@ -157,21 +157,36 @@ final class PlayerStatsToolTests: XCTestCase {
     /// Every club in the league from its nation, not a league of the same name abroad.
     func testWholeLeagueRanksEveryClubInIt() throws {
         let harness = Harness()
+        // A league of the same name abroad, and a club from another nation in this league, as Monaco is in Ligue 1.
         let abroad = World.player(40, name: "Abroad Player", age: 25, ca: 140, pa: 150, at: "Abroad FC")
-        abroad.clubNation = "Elsewhere"
-        harness.source.database.players.append(abroad)
+        (abroad.clubNation, abroad.leagueObject) = ("Elsewhere", 0x6000)
+        let border = World.player(41, name: "Border Player", age: 25, ca: 140, pa: 150, at: "Border FC")
+        border.clubNation = "Elsewhere"
+        harness.source.database.players += [abroad, border]
         let answer = try harness.answer("player_stats", ["whole_league": true])
         XCTAssertEqual(answer["league"], "Mock League")
-        XCTAssertEqual(answer["clubs"], 2)
+        XCTAssertEqual(answer["clubs"], 3)
         XCTAssertNil(answer["club"])
-        XCTAssertEqual(answer["players"], 24)
+        XCTAssertEqual(answer["players"], 25)
         XCTAssertTrue(answer.columnNames.contains("Club"))
         let rows = Self.rows(try harness.answer("player_stats", ["whole_league": true, "limit": 100]))
         XCTAssertEqual(rows[21]?["Club"], .string(World.rivals))
         XCTAssertEqual(rows[21]?["Minutes"], 0)
-        XCTAssertNil(rows[40])
+        XCTAssertEqual(rows[41]?["Club"], "Border FC", "in the league, whatever the club's nation")
+        XCTAssertNil(rows[40], "another league of the same name")
         XCTAssertNil(rows[12], "the U19 isn't the first team")
         XCTAssertTrue(try harness.refusal("player_stats", ["whole_league": true, "squad": "Youth"]).contains("No squad is called Youth"))
+    }
+
+    /// A league's ranking asks FM about 3,000 players at most.
+    func testALeagueTooBigToRankIsRefused() throws {
+        let harness = Harness()
+        harness.source.database.players += (1...2_976).map { World.player(UInt32(1_000 + $0), name: "Extra \($0)", age: 22, ca: 140, pa: 150, at: World.rivals) }
+        XCTAssertEqual(try harness.answer("player_stats", ["whole_league": true, "minutes_min": 1])["players"], 4, "3,000 players is allowed")
+        harness.source.database.players.append(World.player(5_000, name: "One More", age: 22, ca: 140, pa: 150, at: World.rivals))
+        let refusal = try harness.refusal("player_stats", ["whole_league": true])
+        XCTAssertTrue(refusal.contains("That's 3001 players"), refusal)
+        XCTAssertTrue(refusal.contains("asks FM about 3000 at most"), refusal)
     }
 
     /// FM's stats are for the club he plays for now, so a loanee is listed there, in his squad there.
@@ -202,6 +217,30 @@ final class PlayerStatsToolTests: XCTestCase {
         let league = Self.uids(try harness.answer("player_stats", ["whole_league": true, "limit": 100]))
         XCTAssertTrue(league.contains(10) && league.contains(22))
         XCTAssertFalse(league.contains(11), "he plays abroad")
+    }
+
+    /// With no squad from his loan club, a loanee is in the squad his own club has him in.
+    func testALoaneeWithNoSquadThereKeepsHisOwn() throws {
+        let harness = Harness()
+        let players = harness.source.database.players
+        let senior = try XCTUnwrap(players.first { $0.uid == 24 })
+        (senior.loanClub, senior.loanClubFull) = (World.club, World.club)
+        let junior = try XCTUnwrap(players.first { $0.uid == 25 })
+        (junior.loanClub, junior.loanClubFull, junior.squad) = (World.club, World.club, "U19")
+        let first = Self.uids(try harness.answer("player_stats", ["limit": 100]))
+        XCTAssertTrue(first.contains(24))
+        XCTAssertFalse(first.contains(25))
+        XCTAssertTrue(Self.uids(try harness.answer("player_stats", ["squad": "U19", "limit": 100])).contains(25))
+    }
+
+    /// A 0 FM gives beside a total of 0 is a figure, not one FM left out.
+    func testAZeroTotalHasAZeroPer90() throws {
+        let harness = Harness()
+        let ten = try XCTUnwrap(Self.rows(try harness.answer("player_stats", ["stats": ["Blocks"]]))[10])
+        XCTAssertEqual(ten["Minutes"], 450)
+        XCTAssertEqual(ten["Blocks per 90"], 0)
+        XCTAssertEqual(Self.rows(try harness.answer("player_stats", ["stats": ["Blocks"], "per_90": false]))[10]?["Blocks"], 0)
+        XCTAssertEqual(try harness.answer("person", ["uid": 10])["Performance stats"]?["League"]?["Per 90"]?["Blocks"], 0)
     }
 
     func testPersonGivesEachCompetitionHesPlayedInTotalsAndPer90() throws {

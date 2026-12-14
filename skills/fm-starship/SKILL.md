@@ -75,13 +75,14 @@ is "Norge" and Spain "Spania", and Spain's second division is "1. divisjon", the
   youth player's matches for a reserve or B team may be missing too. **Starts** and **Sub appearances** are separate,
   as FM's "3 (2)" means 3 starts and 2 as a substitute. **Form** is the last five match ratings, in any competition.
 - **Player stats** (`player_stats`, and `Performance stats` in `person`) are FM's own, as on its player stats screen, for the
-  same competitions as season stats. Per 90 is FM's own figure per 90 of his minutes in that competition, or the total × 90 /
-  minutes for tackles attempted and fouls, which FM has none of its own for. Per 90 over a few minutes swings wildly, so set
-  `minutes_min` (such as 270) before you rank. Percentages are of attempts and empty when there were none. Distance covered
-  is in kilometres, and FM gives no distance per 90 under 90 minutes. Tackles completed is FM's tackles won; clear cut chances
-  created are FM's chances created. A goalkeeper has no headers, tackles, clearances or blocks, because FM keeps his saves
-  there. Empty with 0 minutes means he hasn't played in it; "not available" means FM's stats didn't answer, not 0. Only these
-  stats are offered, as only these were checked against FM: don't ask for others or work them out.
+  same competitions as season stats. Per 90 is FM's own figure per 90 of his minutes in that competition, or, for tackles
+  attempted and fouls, which FM's player stats show no per-90 figure for, worked out as the total × 90 / minutes. Per 90 over a
+  few minutes swings wildly, so set `minutes_min` (such as 270) before you rank. Percentages are of attempts and empty when
+  there were none. Distance covered is in kilometres, and FM gives no distance per 90 under 90 minutes. Tackles completed is
+  FM's tackles won; clear cut chances created are FM's chances created. A goalkeeper has no headers, tackles, clearances or
+  blocks, because FM keeps his saves there. Empty with 0 minutes means he hasn't played in it; "not available" means FM's stats
+  didn't answer, not 0. Only these stats are offered, as only these were checked against FM: don't ask for others or work them
+  out.
 - **Recent matches** in `person` are the player's latest matches for every team he played for, friendlies, youth and
   international matches too: date, team, competition, opponent, minutes, rating, goals, assists and cards. Use them to say
   where a goal or a rating came from. `team` is the club's name, so a reserve team's match shows its club with the reserve

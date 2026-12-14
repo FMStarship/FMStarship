@@ -109,7 +109,7 @@ extension Toolbox {
                           Parameter(name: "squad", type: "string",
                                     description: "\"First team\", \"Reserves\", \"U19\", \"On loan\", ... or \"all\". First team if left out."),
                           Parameter(name: "whole_league", type: "boolean",
-                                    description: "Every club in the club's league, from its nation, instead of the club alone, so the "
+                                    description: "Every club whose first team plays in the club's league, instead of the club alone, so the "
                                         + "ranking is the league's. At most \(Toolbox.rankingCap) players."),
                           Parameter(name: "competition", type: "string",
                                     description: "all (FM's club total) if left out.", choices: Toolbox.statCompetitions.map(\.name)),

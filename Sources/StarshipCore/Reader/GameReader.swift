@@ -58,7 +58,7 @@ public final class GameReader {
 
     private struct Club {
         var short = "", full = "", league = "", nation = "", nationCode = ""
-        var object: Int64 = 0
+        var object: Int64 = 0, competition: Int64 = 0
         var womens = false
         var region = ""
         var area: Int64 = 0
@@ -489,6 +489,7 @@ public final class GameReader {
             club.full = game.lengthPrefixedString(game.readPointer(object &+ Int64(C.fullName)))
             if competition != 0 {
                 club.league = game.lengthPrefixedString(game.readPointer(competition &+ Int64(MacLayout.competitionName)))
+                club.competition = competition
             }
             club.nation = nationName(nation)
             club.nationCode = nation == 0 ? "" : game.lengthPrefixedString(game.readPointer(nation &+ Int64(MacLayout.Nation.code)))
@@ -619,6 +620,7 @@ public final class GameReader {
         person.club = home.short
         person.clubFull = home.full
         person.league = home.league
+        person.leagueObject = home.competition
         person.clubNation = home.nation
         person.clubObject = home.object
         person.region = home.region

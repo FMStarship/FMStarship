@@ -86,7 +86,7 @@ public struct PlayerStatLine {
     }
 
     /// The line from FM's answers: `total` asks FM for a stat's total or percentage, and `per90` for FM's per-90 figure, nil
-    /// where FM has none, which is then the total × 90 / minutes. With no minutes nothing is asked: he hasn't played. Each
+    /// where FM's player stats show none, which is then worked out: the total × 90 / minutes. With no minutes nothing is asked: he hasn't played. Each
     /// stat is asked for once.
     public static func read(minutes: Int, goalkeeper: Bool, stats: [PlayerStat], total: (PlayerStat) throws -> Double,
                             per90: (PlayerStat) throws -> Double?) rethrows -> PlayerStatLine {
