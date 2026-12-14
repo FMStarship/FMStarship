@@ -489,6 +489,22 @@ final class FixturesReaderTests: XCTestCase {
         XCTAssertEqual(typed.map(\.friendly), [nil, false, false] + Array(repeating: false, count: 20))
     }
 
+    func testARecordWithNoPositionHasNoXG() {
+        let world = World()
+        let unknown = FakeGame.PlayedValues(minutes: 90, rating: 70, xG: 45, position: 0)
+        var values = FakeGame.PlayerValues()
+        values.history = world.game.history([
+            (world.rovers, [FakeGame.HistoryEntry(opponent: world.town, day: 100, competition: World.leagueIndex, played: unknown)]),
+        ])
+        let player = world.game.player(values)
+
+        let found = FixturesReader.history(player: player.address, in: world.game.process()) { _ in "" }
+        XCTAssertEqual(found.matches.count, 1)
+        XCTAssertTrue(found.matches[0].played)
+        XCTAssertNil(found.matches[0].xG, "not known to be his own xG")
+        XCTAssertNil(found.matches[0].xGFaced, "nor what he faced")
+    }
+
     func testNamesEveryCompetitionAFixtureIsIn() throws {
         let world = World()
         world.playLeague()

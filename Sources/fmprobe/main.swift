@@ -1472,7 +1472,9 @@ case "matchstats":
     }
 
 case "records":
-    // The raw match records of each player at a club, newest first: NAME is the club's full name, COUNT how many matches.
+    // The raw match records of each player at a club, newest first, each with its team: CLUB is the club's full name,
+    // COUNT how many matches.
+    guard args.count > 2 else { print("usage: fmprobe records CLUB [COUNT]"); exit(2) }
     let db = try GameReader(game: game) { _ in }.readAll()
     let wanted = args.count > 3 ? Int(args[3]) ?? 2 : 2
     for p in db.players where p.clubFull == args[2] {
@@ -1484,13 +1486,14 @@ case "records":
         for slot in stride(from: begin, to: min(end, begin &+ 0x200), by: 8) {
             let group = game.readPointer(slot)
             guard group != 0, let head = game.read(group, count: 24) else { continue }
+            let team = GameReader.clubName(team: game.readPointer(group &+ 8), in: game)
             for i in 0..<min(Int(head[16]), 20) {
                 let entry = game.readPointer(group &+ Int64(24 + 8 * i))
                 guard entry != 0, let b = game.read(entry, count: 0x20) else { continue }
                 let day = (Int(b[16]) | Int(b[17]) << 8) & 0x1ff, year = Int(b[18]) | Int(b[19]) << 8
                 let stats = game.readPointer(entry &+ 8)
                 guard stats != 0, let r = game.read(stats, count: 0x28) else { continue }
-                lines.append((year * 1000 + day, "\(year)/\(day) " + r.map { String(format: "%02x", $0) }.joined(separator: " ")))
+                lines.append((year * 1000 + day, "\(year)/\(day) \(team): " + r.map { String(format: "%02x", $0) }.joined(separator: " ")))
             }
         }
         for (_, line) in lines.sorted(by: { $0.0 > $1.0 }).prefix(wanted) { print(p.name.padding(toLength: 24, withPad: " ", startingAt: 0), line) }
