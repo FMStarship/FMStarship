@@ -641,6 +641,7 @@ public final class GameReader {
                     person.loanClub = current.short
                     person.loanClubFull = current.full
                     person.loanClubObject = current.object
+                    person.loanSquad = Names.squadName(type)
                 } else {
                     person.squad = Names.squadName(type)
                 }

@@ -112,6 +112,41 @@ final class FakeEngine: GameRulesEngine, PositionalRoleEngine, StaffLimitsEngine
         return stats
     }
     var goalSinceRead = false
+    /// FM's performance stats, made up. Numbers 1 and 10 played every league match (450 minutes), 9 four of them (360) and
+    /// the cup match (90), and 11 came on for 45 minutes, under FM's 90 for a distance per 90. Nobody else has played. A
+    /// player's figure per 90 is the stat's base below times 1 for numbers 1 and 9, 2 for 10 and 4 for 11, and his total is
+    /// that times his minutes / 90; FM gives its own per-90 figure except for tackles attempted and fouls, as FM does.
+    func playerStats(player: Player, season: Int, stats: [PlayerStat]) -> PlayerStatLine? {
+        if failingScopes.contains(season) { return nil }
+        let league: [UInt32: Int] = [1: 450, 9: 360, 10: 450, 11: 45]
+        let minutes: Int
+        switch season {
+        case RulesEngine.clubTotal: minutes = (league[player.uid] ?? 0) + (player.uid == 9 ? 90 : 0)
+        case RulesEngine.league: minutes = league[player.uid] ?? 0
+        case RulesEngine.cup: minutes = player.uid == 9 ? 90 : 0
+        default: minutes = 0
+        }
+        let factor: Double = player.uid == 10 ? 2 : player.uid == 11 ? 4 : 1
+        func total(_ stat: PlayerStat) -> Double {
+            if let attempts = stat.attempts {
+                let made: PlayerStat = [.headersWonPercent: .headersWon, .passCompletion: .passesCompleted, .tackleCompletion: .tacklesCompleted,
+                                        .shotsOnTargetPercent: .shotsOnTarget][stat] ?? stat
+                return total(made) / total(attempts) * 100
+            }
+            return (FakeEngine.statBase[stat] ?? 0) * factor * Double(minutes) / 90
+        }
+        return PlayerStatLine.read(minutes: minutes, goalkeeper: PlayerStat.goalkeeper(player), stats: stats, total: total, per90: { stat in
+            if [.tacklesAttempted, .foulsMade, .foulsAgainst].contains(stat) { return nil }
+            if stat == .distance, minutes < 90 { return 0 }
+            return total(stat) * 90 / Double(minutes)
+        })
+    }
+    static let statBase: [PlayerStat: Double] = [
+        .headersAttempted: 6, .headersWon: 4, .passesAttempted: 50, .passesCompleted: 40, .progressivePasses: 6, .keyPasses: 2,
+        .clearCutChances: 2, .tacklesAttempted: 4, .tacklesCompleted: 2, .interceptions: 2, .dribbles: 2, .shots: 4, .shotsOnTarget: 2,
+        .distance: 11.6, .possessionLost: 10, .possessionWon: 6, .expectedAssists: 0.2, .clearances: 2, .blocks: 2, .foulsMade: 2,
+        .foulsAgainst: 2,
+    ]
     /// Scopes FM's stats function fails for, as when the sandbox can't run it.
     var failingScopes: Set<Int> = []
     /// More matches in a player's record, ahead of the league ones, newest first.

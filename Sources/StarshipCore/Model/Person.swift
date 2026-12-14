@@ -28,6 +28,8 @@ public class Person {
     public var squad = ""
     public var loanClub = ""
     public var loanClubFull = ""
+    /// The squad he's in at his loan club while on loan, where `squad` is his squad at his own club.
+    public var loanSquad = ""
     public var statusFlags: UInt8 = 0
     public var listedYear = 0
     public var listedDay = 0

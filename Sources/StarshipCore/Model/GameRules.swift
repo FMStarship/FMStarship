@@ -10,6 +10,113 @@ public struct SeasonStats {
     public init() {}
 }
 
+/// One of FM's own stats of a player's performance, from the same stats as `SeasonStats`, named as FM names it. A count, a
+/// percentage of attempts that succeeded, a distance in kilometres or expected assists.
+public enum PlayerStat: String, CaseIterable, Sendable {
+    case headersAttempted = "Aerial challenges attempted"
+    case headersWon = "Headers won"
+    case headersWonPercent = "Headers won %"
+    case passesAttempted = "Passes attempted"
+    case passesCompleted = "Passes completed"
+    case passCompletion = "Pass completion %"
+    case progressivePasses = "Progressive passes"
+    case keyPasses = "Key passes"
+    case clearCutChances = "Clear cut chances created"
+    case tacklesAttempted = "Tackles attempted"
+    case tacklesCompleted = "Tackles completed"
+    case tackleCompletion = "Tackle completion %"
+    case interceptions = "Interceptions"
+    case dribbles = "Dribbles made"
+    case shots = "Shots"
+    case shotsOnTarget = "Shots on target"
+    case shotsOnTargetPercent = "Shots on target %"
+    case distance = "Distance covered (km)"
+    case possessionLost = "Possession lost"
+    case possessionWon = "Possession won"
+    case expectedAssists = "Expected assists"
+    case clearances = "Clearances"
+    case blocks = "Blocks"
+    case foulsMade = "Fouls made"
+    case foulsAgainst = "Fouls against"
+
+    public var name: String { rawValue }
+
+    /// The stat whose attempts a percentage is of: FM gives one only when there were any.
+    public var attempts: PlayerStat? {
+        switch self {
+        case .headersWonPercent: return .headersAttempted
+        case .passCompletion: return .passesAttempted
+        case .tackleCompletion: return .tacklesAttempted
+        case .shotsOnTargetPercent: return .shots
+        default: return nil
+        }
+    }
+
+    public var isPercentage: Bool { attempts != nil }
+
+    /// FM keeps these only for outfield players. A goalkeeper's same stats hold his saves and penalties instead, and FM's own
+    /// player stats leave them out for him.
+    public var outfieldOnly: Bool {
+        switch self {
+        case .headersAttempted, .headersWon, .headersWonPercent, .tacklesAttempted, .tacklesCompleted, .tackleCompletion, .clearances, .blocks:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// FM keeps a player's outfield-only stats as a goalkeeper's when his goalkeeping rating is 15 or more, as its own player
+    /// stats ask.
+    public static func goalkeeper(_ player: Player) -> Bool { (player.pos.first ?? 0) >= 15 }
+}
+
+/// A player's season in one of FM's stats scopes, as FM's own stats give it: his minutes, and FM's total and FM's figure per
+/// 90 minutes for each stat asked for. A stat FM has no figure for is missing: a percentage of no attempts, a per-90 figure
+/// FM leaves at 0 for a player with a total, as it does for distance under 90 minutes, and an outfield-only stat for a
+/// goalkeeper. Percentages have no per-90 figure.
+public struct PlayerStatLine {
+    public var minutes: Int
+    public var totals: [PlayerStat: Double] = [:]
+    public var per90: [PlayerStat: Double] = [:]
+
+    public init(minutes: Int, totals: [PlayerStat: Double] = [:], per90: [PlayerStat: Double] = [:]) {
+        self.minutes = minutes
+        self.totals = totals
+        self.per90 = per90
+    }
+
+    /// The line from FM's answers: `total` asks FM for a stat's total or percentage, and `per90` for FM's per-90 figure, nil
+    /// where FM has none, which is then the total × 90 / minutes. With no minutes nothing is asked: he hasn't played. Each
+    /// stat is asked for once.
+    public static func read(minutes: Int, goalkeeper: Bool, stats: [PlayerStat], total: (PlayerStat) throws -> Double,
+                            per90: (PlayerStat) throws -> Double?) rethrows -> PlayerStatLine {
+        var line = PlayerStatLine(minutes: minutes)
+        guard minutes > 0 else { return line }
+        var asked: [PlayerStat: Double] = [:]
+        func value(_ stat: PlayerStat) throws -> Double {
+            if let known = asked[stat] { return known }
+            let found = try total(stat)
+            asked[stat] = found
+            return found
+        }
+        for stat in stats where !(goalkeeper && stat.outfieldOnly) && line.totals[stat] == nil {
+            if let attempts = stat.attempts {
+                if try value(attempts) > 0 { line.totals[stat] = try value(stat) }
+                continue
+            }
+            let figure = try value(stat)
+            line.totals[stat] = figure
+            if let fm = try per90(stat) {
+                // FM's 0 beside a total is FM giving no figure, as it does for distance under 90 minutes.
+                if fm != 0 || figure == 0 { line.per90[stat] = fm }
+            } else {
+                line.per90[stat] = figure * 90 / Double(minutes)
+            }
+        }
+        return line
+    }
+}
+
 /// One role on a player's profile: stars are stored as half-stars, as FM does.
 public struct RoleRow {
     public var role: String
@@ -105,6 +212,8 @@ public protocol GameRulesEngine: AnyObject {
     func jobPreferences(staff: Staff) -> [UInt8]?
     func roleRows(player: Player, team: Int64) -> [RoleRow]?
     func seasonStats(player: Player, season: Int) -> SeasonStats?
+    /// FM's own `stats` for one player in one stats scope, as `seasonStats`. Nil when FM's stats didn't answer.
+    func playerStats(player: Player, season: Int, stats: [PlayerStat]) -> PlayerStatLine?
     func form(player: Player) -> String?
     func injuryReturnDays(player: Player) -> Int?
     /// The player's recent matches, from the same record as `form`.
@@ -134,6 +243,7 @@ extension GameRulesEngine {
     public func staffJobInterest(staff: Staff, team: Int64, job: Int, at: Int64) -> StaffJobAnswer? { nil }
     public func staffLevelTeam(team: Int64, level: Int) -> TeamAtLevel? { nil }
     public func matchHistory(player: Player) -> MatchHistory? { nil }
+    public func playerStats(player: Player, season: Int, stats: [PlayerStat]) -> PlayerStatLine? { nil }
     public func fitness(player: Player) -> Fitness? { nil }
     public func homeGrown(player: Player) -> HomeGrown? { nil }
     public var discipline: Int64? { nil }

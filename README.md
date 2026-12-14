@@ -157,6 +157,7 @@ and why the others didn't play, both sides' possession, xG, shots, shots on targ
 starting eleven and bench you've picked for the next match with a warning for anyone banned
 or injured for it, FM's scout's predicted line-up of your next opponent, what's come into your inbox in about the last month
 (injuries and how long, contracts running out, transfers and the fees agreed, contract clauses that came into force, fines, unhappiness, and each item's kind, date and sender), each player's season with league, cup and continental matches kept apart, and his recent matches by competition and opponent,
+players' passes, headers, tackles, distance covered and other performance stats per 90 minutes or in total, ranked across a squad or a league,
 each player's condition, sharpness, morale, playing time, suspensions, yellow cards toward a ban and home-grown status, each
 competition's squad rules counted against your squad by FM's own rules, how your players have developed
 between the times FM Starship read your save, and FM Starship's club, squad and staff overviews, recommended signings,
@@ -536,6 +537,15 @@ FM Starship's own parts, and how to check them after a patch:
   FM keeps at the club he plays for now, no more of them than scope 1 counts, leaving out youth teams (U23 to U18, whose
   league was in no scope on Molde's save), and stopping at the oldest match of a team whose list is full. `fmprobe scopes [CLUB] [detail]` prints scopes 0 to 7 next to each player's
   matches this year by competition, so a patch that renumbers them shows.
+- **Player stats** (the MCP server's `player_stats`, and `Performance stats` in `person`) are the same stats function asked with
+  FM27's own ids (`RulesEngine.playerStatIDs`): the ones FM's own player stats ask for under each stat's name, for one scope
+  and only the players asked about, never in the read of every player. On 27.2.0 each per-90 id was the total × 90 / minutes
+  and each ratio the stat over its attempts for every player with minutes in Spain's top men's and women's leagues (1,220 of
+  2,330), except that FM gives no distance per 90 under 90 minutes, and shots, shots on target, fouls, goals and minutes
+  matched Barcelona's match records. FM's player stats leave a goalkeeper's (goalkeeping rating 15 or more) headers, tackles,
+  clearances and blocks out, as those ids hold his saves. A call takes about 2 µs: every stat of those 2,330 players took
+  0.24 s. `fmprobe playerstats CLUB` prints a club's first team in each scope and runs those checks, so a patch that moves an
+  id shows.
 - **Match load** is FM's "N kamper (M/90·N minutter) siste 14 dager": a player's kept matches dated today − 14 days or later
   that he played in, and his minutes, summed by the MCP server from his form record with no more reads. It matched FM for two
   players on 12 Sep 2029; whether FM counts friendlies wasn't settled then.

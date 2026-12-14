@@ -15,8 +15,9 @@ chosen in FM Starship.
 | --- | --- |
 | `game_status` | First, every conversation. Is FM running, the game date, the user's club, its budget and wage room, its next fixture, whether Hidden attributes and Ability are on, which of condition, sharpness, morale, playing time, suspensions, bookings toward a ban and home-grown status can be read (`player_state`), whether squad rules can (`squad_rules`), the money units. `refresh: true` reads the save again |
 | `squad` | One squad of a club: the first team (the default), reserves or B team, a youth team, those out on loan, or `all`. Each row has his season in the league, the cup and continental matches apart, his last match (competition, opponent, minutes, rating), and his condition, sharpness, morale, playing time, suspensions, bookings toward a ban and home-grown status |
+| `player_stats` | Players' performance stats this season from FM's own player stats: headers, passes, progressive and key passes, clear cut chances created, tackles, interceptions, dribbles, shots, distance covered, possession lost and won, expected assists, clearances, blocks and fouls. Per 90 (the default) or totals (`per_90` false), in `all` competitions or the `league`, `cup` or `continental` apart, for one squad of a club or, with `whole_league`, every club in its league. `sort` by a stat is the ranking; `minutes_min` leaves out players with fewer minutes, and `stats` picks the columns. A player is listed under the club he plays for now, as his stats are: a loanee at his loan club, and `squad` `On loan` lists the club's own loanees with the club they're at |
 | `staff` | A club's staff, with jobs and their best coaching areas. For an AI club whose read has no coaching or medical staff, `note` says the rest isn't known |
-| `person` | One player or member of staff in full, by `uid`. For a player, `Contract` has his clauses for goals in the season with his league goals so far, `Season stats by competition` keeps league, cup and continental apart, `Recent matches` has his latest matches with competition and opponent (`matches` for more), and `Fitness and morale` has each suspension and each rule set's bookings in full |
+| `person` | One player or member of staff in full, by `uid`. For a player, `Contract` has his clauses for goals in the season with his league goals so far, `Season stats by competition` keeps league, cup and continental apart, `Performance stats` has `player_stats`' stats in total and per 90 in all competitions and each he's played in, `Recent matches` has his latest matches with competition and opponent (`matches` for more), and `Fitness and morale` has each suspension and each rule set's bookings in full |
 | `search_players`, `search_staff` | Anyone in the save, with FM Starship's filters. They say how many matched and show the top rows. `search_players` keeps to the side of FM's men's and women's football the user's club can sign from, and says so in `side`; `other_side` true lists both |
 | `shortlists`, `shortlist` | The user's FM shortlists, and the people on one |
 | `club_overview` | FM Starship's dashboard: facts, budget, who needs action now, the best prospects |
@@ -73,6 +74,14 @@ is "Norge" and Spain "Spania", and Spain's second division is "1. divisjon", the
   checked, so if a split looks short, look at Recent matches. Friendlies and internationals aren't in any of them, and a
   youth player's matches for a reserve or B team may be missing too. **Starts** and **Sub appearances** are separate,
   as FM's "3 (2)" means 3 starts and 2 as a substitute. **Form** is the last five match ratings, in any competition.
+- **Player stats** (`player_stats`, and `Performance stats` in `person`) are FM's own, as on its player stats screen, for the
+  same competitions as season stats. Per 90 is FM's own figure per 90 of his minutes in that competition, or the total × 90 /
+  minutes for tackles attempted and fouls, which FM has none of its own for. Per 90 over a few minutes swings wildly, so set
+  `minutes_min` (such as 270) before you rank. Percentages are of attempts and empty when there were none. Distance covered
+  is in kilometres, and FM gives no distance per 90 under 90 minutes. Tackles completed is FM's tackles won; clear cut chances
+  created are FM's chances created. A goalkeeper has no headers, tackles, clearances or blocks, because FM keeps his saves
+  there. Empty with 0 minutes means he hasn't played in it; "not available" means FM's stats didn't answer, not 0. Only these
+  stats are offered, as only these were checked against FM: don't ask for others or work them out.
 - **Recent matches** in `person` are the player's latest matches for every team he played for, friendlies, youth and
   international matches too: date, team, competition, opponent, minutes, rating, goals, assists and cards. Use them to say
   where a goal or a rating came from. `team` is the club's name, so a reserve team's match shows its club with the reserve
