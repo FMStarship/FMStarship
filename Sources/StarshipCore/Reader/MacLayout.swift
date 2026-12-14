@@ -176,11 +176,14 @@ enum MacLayout {
     /// The player's own match record, 0x28 bytes, which `FormEntry.record` points at.
     enum MatchRecord {
         static let size = 0x28
+        /// u16, one bit for the position he played: `goalkeeper` for a keeper. Not byte 6, which was 0 for Molde's keepers but
+        /// 12 for Barcelona's first team on 27.2.0, so their keepers' faced xG went into the team's. On that save's 751 records
+        /// all 63 with the bit were natural keepers', with no other bit, and every natural keeper's record had it.
+        static let position = 0
+        static let goalkeeper = 1
         /// xG × 100 for an outfield player. A goalkeeper's is the xG of the shots he faced, which adds up to the
         /// opponent's in the match's summary.
         static let xG = 4
-        /// 0 for a goalkeeper.
-        static let position = 6
         static let goals = 7
         static let shots = 0x09
         static let shotsOnTarget = 0x0a

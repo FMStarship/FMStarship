@@ -165,8 +165,8 @@ extension FakeGame {
         var red: UInt8 = 0
         /// xG × 100, or for a goalkeeper the xG he faced.
         var xG: UInt16 = 0
-        /// 0 for a goalkeeper.
-        var position: UInt8 = 12
+        /// One bit for the position he played: 1 for a goalkeeper, 0x4000 a striker.
+        var position: UInt16 = 0x4000
         var shots: UInt8 = 0
         var shotsOnTarget: UInt8 = 0
         var fouls: UInt8 = 0
@@ -203,6 +203,8 @@ extension FakeGame {
                     let stats = self.record("Match record", size: M.size)
                     stats.set("xG", M.xG, played.xG)
                     stats.set("position", M.position, played.position)
+                    // Barcelona's keepers had 12 here on 27.2.0, which the reader once took for an outfield player's position.
+                    stats.set("byte 6", 6, UInt8(12))
                     stats.set("goals", M.goals, played.goals)
                     stats.set("assists", M.assists, played.assists)
                     stats.set("red", M.red, played.red)

@@ -853,7 +853,7 @@ public final class FixturesReader {
                     match.shots = Int(r[M.shots])
                     match.shotsOnTarget = Int(r[M.shotsOnTarget])
                     match.fouls = Int(r[M.fouls])
-                    if r[M.position] != 0 {
+                    if le16(r, M.position) & M.goalkeeper == 0 {
                         match.xG = Double(le16(r, M.xG)) / 100
                     } else {
                         match.xGFaced = Double(le16(r, M.xG)) / 100

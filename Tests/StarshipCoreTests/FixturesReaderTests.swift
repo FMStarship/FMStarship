@@ -436,9 +436,9 @@ final class FixturesReaderTests: XCTestCase {
 
     func testReadsAPlayersMatchHistory() throws {
         let world = World()
-        let played = FakeGame.PlayedValues(minutes: 78, rating: 74, goals: 1, assists: 2, yellow: 1, red: 0, xG: 63, position: 12,
+        let played = FakeGame.PlayedValues(minutes: 78, rating: 74, goals: 1, assists: 2, yellow: 1, red: 0, xG: 63, position: 0x800,
                                            shots: 4, shotsOnTarget: 2, fouls: 3)
-        let keeper = FakeGame.PlayedValues(minutes: 90, rating: 66, xG: 614, position: 0)
+        let keeper = FakeGame.PlayedValues(minutes: 90, rating: 66, xG: 614, position: 1)
         let history = world.game.history([
             (world.rovers, [FakeGame.HistoryEntry(opponent: world.town, day: 100, competition: World.leagueIndex, played: played),
                             FakeGame.HistoryEntry(opponent: world.united, day: 107, competition: World.leagueIndex, played: nil),
