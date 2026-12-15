@@ -36,6 +36,7 @@ public enum CheckedBuilds {
         FMBuild(version: "27.1.0.2505117", gameAssembly: "2CED398B-6A21-3CF4-968B-8DC97CE246C5"),
         FMBuild(version: "27.1.1.2511875", gameAssembly: "1413CC77-DCBD-3D9C-8771-EAD776DEED32"),
         FMBuild(version: "27.2.0.2531741", gameAssembly: "E6068D86-1568-3DFC-9E59-728B775D6B19"),
+        FMBuild(version: "27.2.1.2536568", gameAssembly: "DFECAC18-54E6-3345-A9FD-F7AEE8869C94"),
     ]
 
     public static func contains(_ build: FMBuild, in list: [FMBuild] = list) -> Bool { list.contains(build) }
