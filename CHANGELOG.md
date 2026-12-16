@@ -3,11 +3,30 @@
 What's new in each version of FM Starship. Versions up to 27.0.5 are on the
 [Releases](https://github.com/FMStarship/FMStarship/releases) page.
 
-## Unreleased
+## 27.0.11
 
 - **Works with FM's 27.2.1 update (27.2.1.2536568, 15 December).** FM's rules (role stars, "would join you" and the other
   answers FM gives) and ban counts are back on, in the app and for your AI agent, and FM Starship's tab inside FM comes back.
   The tab has been checked on this build and is listed for it.
+- **Staff attributes follow FM's own setting for them.** With FM showing words (its default), FM Starship shows FM's own words, in
+  the game's language, and with FM showing numbers, it shows numbers. Help > Compatibility says which. Lists and rankings still go
+  by the numbers underneath.
+- **New for your AI agent: players' performance stats.** Through FM Starship's MCP server, your agent can now see each player's
+  passes, headers, tackles, interceptions, dribbles, shots, distance covered, possession won and lost, expected assists,
+  clearances, blocks and fouls this season. It gets them per 90 minutes or in total, in all competitions or each apart, and can
+  rank them across your squad or your whole league. They're FM's own figures from its player stats.
+- **Your AI agent sees staff nationality.** The MCP server's club staff list and recommended staff now give each person's nation,
+  and recommended staff can be narrowed to one nation, for challenges such as a Spanish-only Barcelona.
+- **Fixed: your AI agent sees both sides' xG and shots in your results again.** A goalkeeper's xG faced was being counted as his
+  own, so FM Starship's check of the team stats failed and left them out.
+- **Fixed: "Self-checks failed (duplicate staff)" on a new save.** FM gives a few people no ID at first, and FM Starship took them
+  for duplicates. Each now opens as themselves, in profiles and Compare and inside FM. Until FM gives them an ID, they can't go on
+  a shortlist, and FM Starship says so.
+- **Fixed: the Dashboard's wage room was empty for a club over its wage budget.** It now shows how far over, in red, and the
+  Squad and Staff overviews and your AI agent say the wages are that much over budget.
+- **Fixed: the Squad overview and the Best eleven asked for the live game while FM was running.** When a read of your save doesn't
+  find your tactic, they and the Dashboard's Your team now say so. Load Save reads it again. The overviews no longer show the
+  previous save's results after a new read.
 
 ## 27.0.10
 
