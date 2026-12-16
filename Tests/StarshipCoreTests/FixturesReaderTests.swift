@@ -436,9 +436,9 @@ final class FixturesReaderTests: XCTestCase {
 
     func testReadsAPlayersMatchHistory() throws {
         let world = World()
-        let played = FakeGame.PlayedValues(minutes: 78, rating: 74, goals: 1, assists: 2, yellow: 1, red: 0, xG: 63, position: 12,
+        let played = FakeGame.PlayedValues(minutes: 78, rating: 74, goals: 1, assists: 2, yellow: 1, red: 0, xG: 63, position: 0x800,
                                            shots: 4, shotsOnTarget: 2, fouls: 3)
-        let keeper = FakeGame.PlayedValues(minutes: 90, rating: 66, xG: 614, position: 0)
+        let keeper = FakeGame.PlayedValues(minutes: 90, rating: 66, xG: 614, position: 1)
         let history = world.game.history([
             (world.rovers, [FakeGame.HistoryEntry(opponent: world.town, day: 100, competition: World.leagueIndex, played: played),
                             FakeGame.HistoryEntry(opponent: world.united, day: 107, competition: World.leagueIndex, played: nil),
@@ -487,6 +487,22 @@ final class FixturesReaderTests: XCTestCase {
         XCTAssertTrue(found.matches.allSatisfy { $0.friendly == nil })
         let typed = FixturesReader.history(player: player.address, in: world.game.process(), types: true) { _ in "" }.matches
         XCTAssertEqual(typed.map(\.friendly), [nil, false, false] + Array(repeating: false, count: 20))
+    }
+
+    func testARecordWithNoPositionHasNoXG() {
+        let world = World()
+        let unknown = FakeGame.PlayedValues(minutes: 90, rating: 70, xG: 45, position: 0)
+        var values = FakeGame.PlayerValues()
+        values.history = world.game.history([
+            (world.rovers, [FakeGame.HistoryEntry(opponent: world.town, day: 100, competition: World.leagueIndex, played: unknown)]),
+        ])
+        let player = world.game.player(values)
+
+        let found = FixturesReader.history(player: player.address, in: world.game.process()) { _ in "" }
+        XCTAssertEqual(found.matches.count, 1)
+        XCTAssertTrue(found.matches[0].played)
+        XCTAssertNil(found.matches[0].xG, "not known to be his own xG")
+        XCTAssertNil(found.matches[0].xGFaced, "nor what he faced")
     }
 
     func testNamesEveryCompetitionAFixtureIsIn() throws {
