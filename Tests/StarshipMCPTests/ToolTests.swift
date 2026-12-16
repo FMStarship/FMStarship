@@ -666,6 +666,29 @@ final class ToolTests: XCTestCase {
         XCTAssertTrue(try harness.refusal("club_overview", ["club": .string(World.rivals)]).contains("human manager"))
     }
 
+    /// A club with nothing left to spend, and wages over its wage budget, says so rather than leaving a blank.
+    func testAClubOverItsWageBudgetSaysByHowMuch() throws {
+        let harness = Harness()
+        harness.source.database.budgets = [1: (transfer: 0, wageRoom: -27_010)]
+        harness.source.current = false
+
+        let club = try XCTUnwrap(try harness.answer("game_status")["clubs"]?.array?.first)
+        XCTAssertEqual(club["transfer_budget"], "none")
+        XCTAssertEqual(club["wage_room"], "-£27,010 p/w: the club's wages are over its wage budget")
+        let facts = try harness.answer("club_overview")["facts"]
+        XCTAssertEqual(facts?["Transfer budget"], "£0")
+        XCTAssertEqual(facts?["Wage room"], "-£27,010 p/w")
+        let squad = try XCTUnwrap(try harness.answer("squad_overview")["headline"]?.string)
+        XCTAssertTrue(squad.hasSuffix(" Nothing to spend, wages £27,010 p/w over budget."), squad)
+        let staff = try XCTUnwrap(try harness.answer("staff_overview")["headline"]?.string)
+        XCTAssertTrue(staff.hasSuffix(" Wages are £27,010 p/w over budget."), staff)
+
+        harness.source.database.budgets = [1: (transfer: 5_000_000, wageRoom: 0)]
+        harness.source.current = false
+        XCTAssertEqual(try harness.answer("club_overview")["facts"]?["Wage room"], "£0 p/w")
+        XCTAssertTrue(try XCTUnwrap(try harness.answer("squad_overview")["headline"]?.string).hasSuffix(" £5M to spend, no wage room."))
+    }
+
     func testSquadOverviewFollowsTheTactic() throws {
         let harness = Harness()
         let overview = try harness.answer("squad_overview")

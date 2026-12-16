@@ -78,6 +78,7 @@ struct DashboardScreen: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(fact.label).font(.callout).foregroundStyle(colors.ui.muted)
                         Text(fact.value).font(.headline).monospacedDigit()
+                            .foregroundStyle(fact.tone == .bad ? AnyShapeStyle(colors.ui.bad) : AnyShapeStyle(.foreground))
                     }
                 }
             }

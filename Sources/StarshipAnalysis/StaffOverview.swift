@@ -179,7 +179,9 @@ public final class StaffOverview: OverviewReport {
         var headline = free == 0 ? "Every place is filled" : free == 1 ? "1 place is empty" : "\(free) places are empty"
         headline += weak == 0 ? ", and nobody is below the league standard." : weak == 1 ? ", and 1 person is below the league standard."
                                                                                          : ", and \(weak) people are below the league standard."
-        if let room = session.budget?.wageRoom { headline += " Wage room: \(units.wageText(room, suffix: true))." }
+        if let room = session.budget?.wageRoom {
+            headline += room < 0 ? " Wages are \(units.wageText(-room, suffix: true)) over budget." : " Wage room: \(units.wageRoomText(room))."
+        }
         self.headline = headline
         let against = review.league.isEmpty ? "rival clubs" : "the other \(review.league) clubs"
         footnote = "Ranked against \(against) with Recommended staff's ratings: coaches in FM's stars out of 5, everyone else out of 20 on what the job needs. Who'd join comes from the game: people open to the job, within your wage room."

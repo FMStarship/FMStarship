@@ -366,8 +366,11 @@ public final class Toolbox: ToolProvider {
             return .object(dropping: [
                 ("name", .string(club.name)),
                 ("manager", manager.map { .string($0.name) }),
-                ("transfer_budget", budget.flatMap { Output.text(Units.moneyText(Double($0.transfer))) }),
-                ("wage_room", budget.flatMap { Output.text(Units.wageText($0.wageRoom, withSuffix: true)) }),
+                ("transfer_budget", budget.map { $0.transfer > 0 ? .string(Units.moneyText(Double($0.transfer)))
+                                                 : $0.transfer == 0 ? "none" : .string("-" + Units.moneyText(Double(-$0.transfer))) }),
+                ("wage_room", budget.map { $0.wageRoom > 0 ? .string(Units.wageText($0.wageRoom, withSuffix: true))
+                                           : $0.wageRoom == 0 ? "none"
+                                           : .string("-\(Units.wageText(-$0.wageRoom, withSuffix: true)): the club's wages are over its wage budget") }),
                 ("tactic", .string(db.tactics[club.team].map { "found: \($0.shape(in: FMData.library))" }
                                    ?? "not found, so squad_overview can't answer")),
             ])
