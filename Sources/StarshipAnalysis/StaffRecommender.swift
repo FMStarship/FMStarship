@@ -186,8 +186,10 @@ public struct StaffRecommender {
         return " - coaching places at \(your) (coaches, goalkeeping and fitness coaches\(assistants)): \(places.current) of \(places.allowed) filled (\(free(places.allowed - places.current)))"
     }
 
+    /// The attributes that matter most for the job, each as FM shows it: its word or its number.
     private func keyAttributes(_ x: Staff, role: StaffRole) -> String {
-        func v(_ name: String) -> Int { x.a(name) }
+        let style = session.db.staffAttributes
+        func v(_ name: String) -> String { style.text(x, name) }
         let jpa = "JPA \(v("Judging Player Ability"))", jpp = "JPP \(v("Judging Player Potential"))"
         switch role.name {
         case "Coach":

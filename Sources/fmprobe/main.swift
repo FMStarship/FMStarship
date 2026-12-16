@@ -1535,6 +1535,128 @@ case "matchstats":
         print("  self-check:", MatchStatsReader.check(s, match: match, records: list) ?? "passed")
     }
 
+case "findtext":
+    // Where a text sits in FM's writable memory.
+    let needle = Array(args[2].utf8)
+    for piece in game.pieces(size: 1 << 23, overlap: 0x400, writableOnly: true) {
+        guard let bytes = game.read(piece.address, count: piece.count) else { continue }
+        var i = 0
+        while i + needle.count <= bytes.count {
+            if bytes[i] == needle[0], Array(bytes[i..<i + needle.count]) == needle {
+                let start = max(0, i - 48), end = min(bytes.count, i + needle.count + 48)
+                print(hex(piece.address + Int64(i)), String(decoding: bytes[start..<end].map { (32...126).contains($0) ? $0 : 46 }, as: UTF8.self))
+                i += needle.count
+            } else { i += 1 }
+        }
+    }
+
+case "peek":
+    // Each pointer field of an object, with any text where it points (and one step further).
+    let address = Int64(args[2].replacingOccurrences(of: "0x", with: ""), radix: 16)!
+    let size = args.count > 3 ? Int(args[3])! : 0x100
+    func text(_ a: Int64) -> String {
+        guard let b = game.read(a, count: 64) else { return "" }
+        return String(decoding: b.map { (32...126).contains($0) ? $0 : 46 }, as: UTF8.self)
+    }
+    for offset in stride(from: 0, to: size, by: 8) {
+        let p = game.readPointer(address + Int64(offset))
+        guard p > 0x100000, game.read(p, count: 8) != nil else { continue }
+        let q = game.readPointer(p)
+        print(String(format: "+0x%03x", offset), hex(p), text(p), q > 0x100000 && game.read(q, count: 8) != nil ? "-> " + text(q) : "")
+    }
+
+case "staffprefs":
+    // FM's preference for staff attributes as `PreferenceReader` finds it, every place FM's lookup looks, and FM's words.
+    // An optional file of "code name" lines names the preferences.
+    let base = game.pluginBase
+    func u32(_ a: Int64) -> UInt32 { var v: UInt32 = 0; return game.read(a, into: &v, count: 4) ? v : 0 }
+    func cc(_ v: UInt32) -> String { String((0..<4).map { Character(UnicodeScalar(UInt8((v >> (8 * (3 - $0))) & 0xff))) }) }
+    var names: [String: String] = [:]
+    if args.count > 2, !args[2].hasPrefix("--"), let text = try? String(contentsOfFile: args[2], encoding: .isoLatin1) {
+        for line in text.split(separator: "\n") where line.count > 5 { names[String(line.prefix(4))] = String(line.dropFirst(5)) }
+    }
+    let prefs = game.readPointer(base + Mac27.preferencesGlobal), key = game.readPointer(base + Mac27.staffAttributesKey)
+    let category = game.readPointer(base + Mac27.preferenceCategory)
+    let scope = game.readPointer(game.readPointer(base + Mac27.preferenceScope) + 0x10)
+    let code = u32(key + 0xc) == 0x4e55_4c4c ? u32(key + 8) : u32(key + 0xc)
+    print("preferences", hex(prefs), "flags", game.read(prefs + 0xc, count: 1)?.first ?? 0, "| key", cc(code), "| category", hex(category),
+          "| scope's category", hex(scope), "| yes/no vtable", hex(game.readPointer(base + Mac27.preferenceBool) + 0x18))
+    func show(_ label: String, _ begin: Int64, _ end: Int64) {
+        guard begin != 0, end >= begin, end - begin < 0x100000 else { print(label, "none"); return }
+        let found = stride(from: begin, to: end, by: 16).filter { u32($0) == code }.map { entry -> String in
+            let value = game.readPointer(entry + 8)
+            return "value \(hex(value)), vtable \(hex(game.readPointer(value))), byte \(game.read(value + 8, count: 1)?.first ?? 255)"
+        }
+        print(label, (end - begin) / 16, "entries;", found.isEmpty ? "not there" : found.joined(separator: "; "))
+        if !names.isEmpty {
+            print("  ", stride(from: begin, to: end, by: 16).map { (names[cc(u32($0))] ?? cc(u32($0))) }.joined(separator: " "))
+        }
+    }
+    for offset: Int64 in [0x10, 0x28, 0x40, 0x58] { show("layer +" + hex(offset), game.readPointer(prefs + offset), game.readPointer(prefs + offset + 8)) }
+    func walk(_ node: Int64, _ depth: Int) {
+        guard node != 0, depth < 64 else { return }
+        walk(game.readPointer(node), depth + 1)
+        let k = game.readPointer(node + 0x20)
+        show("category \(hex(k))\(k == category ? " (the getter's)" : "")", game.readPointer(node + 0x28), game.readPointer(node + 0x30))
+        walk(game.readPointer(node + 8), depth + 1)
+    }
+    walk(game.readPointer(prefs + 0x78), 0)
+    guard let engine = RulesEngine(game: game, rtti: Rtti(game)) else { print("no rules engine on this build"); break }
+    print("setting:", engine.staffAttributesAsNumbers.map { $0 ? "numbers" : "words" } ?? "not read (\(engine.lastFailure ?? ""))")
+    // Where FM would read the preference from its folder: the store's vtable, its folder, and the key's name.
+    let store = game.readPointer(prefs + 0xf8)
+    print("folder store", hex(store), game.readPointer(store) == base + Mac27.preferenceStore ? "(FM's)" : "(not FM's store)",
+          PreferenceReader.text(game, game.readPointer(game.readPointer(store + 0x28) + 0x10)) ?? "no folder",
+          "| key's name", PreferenceReader.text(game, game.readPointer(key)) ?? "none",
+          "| category's name", game.readPointer(category) == 0 ? "none" : PreferenceReader.text(game, game.readPointer(category)) ?? "?")
+    // FM's words, as `StaffAttributeText` finds them in FM's language file.
+    let wordCode = game.read(base + Mac27.staffAttributeWord, count: 0x200) ?? []
+    print("bands:", StaffAttributeText.bands(code: wordCode).map { $0.map { "\($0.lowest): 0x\(String($0.text, radix: 16))" }.joined(separator: ", ") } ?? "not read")
+    print("language:", (try? engine.gameLanguage().get()) ?? "not read", "| file:", engine.languageArchive ?? "not found")
+    if let bands = StaffAttributeText.bands(code: wordCode), let language = try? engine.gameLanguage().get(), let archive = engine.languageArchive {
+        let started = Date()
+        let keys = bands.map { StaffAttributeText.key($0.text) }
+        switch LanguageFile.forms(archive: archive, language: language, keys: keys) {
+        case .success(let forms):
+            print(String(format: "read in %.2fs", Date().timeIntervalSince(started)))
+            for (band, key) in zip(bands, keys) {
+                let texts = (forms[key] ?? []).map { String(decoding: $0, as: UTF8.self) }
+                print("  from \(band.lowest):", texts.map { "\"\($0)\"" }.joined(separator: " / "), "→ man:",
+                      StaffAttributeText.shown(texts, woman: false) ?? "not certain", "| woman:", StaffAttributeText.shown(texts, woman: true) ?? "not certain")
+            }
+            let again = Date()
+            _ = LanguageFile.forms(archive: archive, language: language, keys: keys)
+            print(String(format: "read again from what's kept in %.4fs", Date().timeIntervalSince(again)))
+        case .failure(let error):
+            print("language file:", error)
+        }
+    }
+    if let at = CommandLine.arguments.firstIndex(of: "--languages"), at + 1 < CommandLine.arguments.count,
+       let bands = StaffAttributeText.bands(code: wordCode), let archive = engine.languageArchive {
+        // What FM Starship would show in each of these of FM's languages, named as FM's tables are: "a,b,c".
+        for language in CommandLine.arguments[at + 1].split(separator: ",").map(String.init) {
+            switch LanguageFile.forms(archive: archive, language: language, keys: bands.map { StaffAttributeText.key($0.text) }) {
+            case .success(let forms):
+                let shown = bands.map { band -> String in
+                    let texts = (forms[StaffAttributeText.key(band.text)] ?? []).map { String(decoding: $0, as: UTF8.self) }
+                    let man = StaffAttributeText.shown(texts, woman: false) ?? "?", woman = StaffAttributeText.shown(texts, woman: true) ?? "?"
+                    return man == woman ? man : "\(man)/\(woman)"
+                }
+                print(language + ":", shown.joined(separator: ", "))
+            case .failure(let error):
+                print(language + ":", error)
+            }
+        }
+    }
+    switch engine.staffAttributeWords() {
+    case .success(let words):
+        for value in 1...20 { print("word", value, words.men[value - 1], "|", words.women[value - 1]) }
+    case .failure(let error):
+        print("words:", error)
+    }
+    let (style, failure) = engine.staffAttributeStyle(knowsWomen: true)
+    print("style:", style.note, failure ?? "")
+
 case "records":
     // The raw match records of each player at a club, newest first, each with its team: CLUB is the club's full name,
     // COUNT how many matches.

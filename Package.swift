@@ -16,18 +16,18 @@ let package = Package(
         .target(name: "CStarshipProtocol"),
         // FM's rules run 15-25 % faster at -O2 than at the -Os SwiftPM builds releases with. Clang takes the last -O.
         .target(name: "CA64", cSettings: [.unsafeFlags(["-O2"], .when(configuration: .release))]),
-        .target(name: "StarshipCore", dependencies: ["CStarshipProtocol", "CA64"]),
-        .target(name: "StarshipSearch", dependencies: ["StarshipCore"]),
-        .target(name: "StarshipAnalysis", dependencies: ["StarshipCore"]),
         // The module map lives inside StarshipFiles and links nothing itself; giving the linker
-        // libzstd.a by path is what keeps Homebrew out of the finished app.
+        // libzstd.a by path is what keeps Homebrew out of the finished app. StarshipCore links it, for FM's language
+        // file, and everything with StarshipFiles has StarshipCore too.
         .systemLibrary(name: "CZstd", path: "Sources/StarshipFiles/CZstd"),
         .target(
-            name: "StarshipFiles",
-            dependencies: ["StarshipCore", "CZstd"],
-            exclude: ["CZstd"],
+            name: "StarshipCore",
+            dependencies: ["CStarshipProtocol", "CA64", "CZstd"],
             linkerSettings: [.unsafeFlags(["/opt/homebrew/lib/libzstd.a"])]
         ),
+        .target(name: "StarshipSearch", dependencies: ["StarshipCore"]),
+        .target(name: "StarshipAnalysis", dependencies: ["StarshipCore"]),
+        .target(name: "StarshipFiles", dependencies: ["StarshipCore", "CZstd"], exclude: ["CZstd"]),
         // The app's screens, shared by the app and the plugin. The app adds only its entry point, Sparkle, which
         // can't load inside FM, and adding the plugin to FM, which the plugin mustn't carry.
         .target(
@@ -48,7 +48,7 @@ let package = Package(
         .target(name: "StarshipPluginStart"),
         .target(name: "StarshipAgent", dependencies: ["CStarshipProtocol"], path: "agent", publicHeadersPath: "."),
         .target(name: "StarshipPlugin", dependencies: ["FMStarshipUI", "StarshipCore", "StarshipAnalysis", "StarshipFiles"]),
-        .testTarget(name: "StarshipCoreTests", dependencies: ["StarshipCore"]),
+        .testTarget(name: "StarshipCoreTests", dependencies: ["StarshipCore", "CZstd"]),
         .testTarget(name: "StarshipFilesTests", dependencies: ["StarshipFiles", "StarshipCore"]),
         .testTarget(name: "StarshipSearchTests", dependencies: ["StarshipSearch", "StarshipCore"]),
         .testTarget(name: "StarshipAnalysisTests", dependencies: ["StarshipAnalysis", "StarshipSearch", "StarshipCore"]),

@@ -33,7 +33,8 @@ public final class MCPServer {
     /// For the agent, before it calls anything. The skill says the rest.
     public static let instructions = """
         FM Starship reads the user's Football Manager 27 save while FM runs with FM Starship. Read only. Start with game_status. \
-        Lists give one row per person with its uid; ask for one person in full with person. Attributes are FM's 1-20. When \
+        Lists give one row per person with its uid; ask for one person in full with person. Attributes are FM's 1-20, but \
+        staff attributes FM shows come as FM's words while FM is set to show words (game_status.staff_attributes says which). When \
         Hidden attributes is off, CA, PA, hidden attributes and personality numbers aren't sent: don't guess them or ask for them.
         """
 

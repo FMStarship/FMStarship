@@ -271,6 +271,8 @@ private struct AttributeRow: Identifiable {
     let name: String
     let value: Int
     let hidden: Bool
+    /// FM's word for the value, for a staff attribute while FM shows them as words.
+    var word: String? = nil
     var id: String { name }
 }
 
@@ -288,7 +290,7 @@ private struct AttributeColumn: View {
                 HStack {
                     Text(row.name)
                     Spacer(minLength: 6)
-                    Text("\(row.value)")
+                    Text(row.word ?? "\(row.value)")
                         .monospacedDigit()
                         .fontWeight(style.bold ? .bold : .regular)
                         .foregroundStyle(style.color)
@@ -529,7 +531,11 @@ private struct StaffBody: View {
     @ObservedObject var facts: ProfileFacts
 
     private func rows(_ names: [String]) -> [AttributeRow] {
-        names.map { AttributeRow(name: $0.replacingOccurrences(of: "Coaching ", with: ""), value: staff.a($0), hidden: false) }
+        let style = model.database?.staffAttributes ?? .snapshot
+        return names.map {
+            AttributeRow(name: $0.replacingOccurrences(of: "Coaching ", with: ""), value: staff.a($0), hidden: false,
+                         word: StaffAttributeStyle.worded($0) ? style.text(staff, $0) : nil)
+        }
     }
 
     private var hiddenAttributes: [String] {

@@ -91,6 +91,9 @@ public struct Col: Identifiable {
     public let ability: Bool
     /// Rows with no value go last whichever way the column is sorted, for a column that most rows leave empty.
     public let emptiesLast: Bool
+    /// A staff attribute FM shows as a word when it's set to. The cell shows FM's word then, and still sorts and filters
+    /// by the number.
+    public let worded: Bool
     public var width: Int
     public var visible: Bool
 
@@ -100,7 +103,7 @@ public struct Col: Identifiable {
 
     fileprivate init(_ name: String, _ group: String, _ get: @escaping (Person) -> CellValue, isDefault: Bool,
                      numeric: Bool, width: Int, hidden: Bool = false, ability: Bool = false,
-                     short: String? = nil, format: ((CellValue) -> String)? = nil, emptiesLast: Bool = false) {
+                     short: String? = nil, format: ((CellValue) -> String)? = nil, emptiesLast: Bool = false, worded: Bool = false) {
         self.name = name
         self.group = group
         self.get = get
@@ -112,7 +115,15 @@ public struct Col: Identifiable {
         self.shortName = short
         self.format = format
         self.emptiesLast = emptiesLast
+        self.worded = worded
         self.visible = isDefault
+    }
+
+    /// FM's word for a value of this column, when `style` is words; nil for a number. `RulesState.shared` changes on
+    /// the main thread, so work elsewhere takes its style there first and passes it.
+    public func word(_ person: Person, _ value: CellValue, style: StaffAttributeStyle) -> String? {
+        guard worded, case .int(let number) = value, case .words(let words) = style else { return nil }
+        return words.word(number, woman: person.isWoman)
     }
 
     /// The grid's `CellValue` and `CellFormatting` handlers for one cell.
@@ -138,8 +149,10 @@ public struct Col: Identifiable {
         } else if value == .empty {
             shown = .text("—")
         }
+        // A word is coloured by its number, as the number would be.
         let style = self.style(for: shown)
-        return Cell(text: shown.plainText, tone: style.tone, bold: style.bold, pending: false)
+        let text = word(person, value, style: RulesState.shared.staffAttributes) ?? shown.plainText
+        return Cell(text: text, tone: style.tone, bold: style.bold, pending: false)
     }
 
     private func style(for shown: CellValue) -> (tone: CellTone, bold: Bool) {
@@ -325,7 +338,7 @@ public enum Columns {
         ]
         for attribute in Names.staffVisible {
             cols.append(Col(attribute, "Attributes", { .int(staff($0).a(attribute)) },
-                            isDefault: shownByDefault.contains(attribute), numeric: true, width: 40))
+                            isDefault: shownByDefault.contains(attribute), numeric: true, width: 40, worded: true))
         }
         for attribute in hiddenStaffAttributes where !attribute.hasPrefix("Unnamed") {
             cols.append(Col(attribute, "Hidden", { .int(staff($0).a(attribute)) }, isDefault: false, numeric: true,

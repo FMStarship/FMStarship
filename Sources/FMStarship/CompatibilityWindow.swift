@@ -58,6 +58,7 @@ enum Compatibility {
         add("Preferred job", answered { engine in staff.flatMap { engine.jobPreferences(staff: $0) } },
             "How keen staff are on each job")
         add("Staff numbers", StaffLimits.read(team: team) != nil, "The board's staff limits (Recommended staff)")
+        add("Staff attributes", db.staffAttributes.isRead, db.staffAttributes.note, otherwise: db.staffAttributes.note)
         add("FM's tactics", FMData.library != nil, FMData.library.map { "\($0.presets.count) presets, read from the game's files" } ?? "", otherwise: "FM's tactic files couldn't be read")
         add("Your tactic", db.tactics[team] != nil, db.tactics[team].map { "\($0.shape(in: FMData.library)), with your roles and XI" } ?? "Your formation, roles and XI (Squad planner)")
         return checks

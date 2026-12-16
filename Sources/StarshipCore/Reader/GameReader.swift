@@ -148,9 +148,23 @@ public final class GameReader {
                 database.tactics[team]?.fmShapeWithoutBall = engine.shapeName(tactic.slots.map { ($0.positionWithoutBall, $0.sideWithoutBall) })
             }
         }
+        database.staffAttributes = staffAttributeStyle(engine: engine, knowsWomen: database.knowsSides, log: log)
         reader.clock.lap("engine set-up")
         log("Read \(database.players.count) players and \(database.staff.count) staff: \(reader.clock.line)")
         return (database, engine)
+    }
+
+    /// How FM shows staff attributes, from the engine. Numbers when it can't say, with why in the log, and the
+    /// engine's failure when there was one.
+    static func staffAttributeStyle(engine: RulesEngine?, knowsWomen: Bool, log: (String) -> Void) -> StaffAttributeStyle {
+        guard let engine else { return .notRead("Not read: FM Starship's rules don't run on this build of FM") }
+        let (style, failure) = engine.staffAttributeStyle(knowsWomen: knowsWomen)
+        return logged(style, failure: failure, log: log)
+    }
+
+    static func logged(_ style: StaffAttributeStyle, failure: String?, log: (String) -> Void) -> StaffAttributeStyle {
+        if !style.isRead { log("Staff attributes: \(style.note)" + (failure.map { " (\($0))" } ?? "")) }
+        return style
     }
 
     public func readAll() throws -> Database {

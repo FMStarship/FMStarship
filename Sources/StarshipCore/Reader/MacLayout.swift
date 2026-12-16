@@ -626,4 +626,51 @@ enum MacLayout {
         static let symbol = 48
         static let rate = 56
     }
+
+    /// FM's preferences object, which `RulesEngine.Mac27.preferencesGlobal` holds, as FM's getter looks a preference up
+    /// (`PreferenceReader`). Entries are 16 bytes: a preference's four-character code, then a pointer to its value.
+    enum Preferences {
+        /// Bit 0: a preference found in none of the places in memory is read from FM's preferences folder.
+        static let flags = 0xc
+        /// Three layers of entries, (begin, end), asked in this order while FM's preference scope is the category asked.
+        static let layers = [0x10, 0x28, 0x40]
+        /// The layer of defaults, asked last, in the same case.
+        static let defaults = 0x58
+        /// A map from category to its entries: the root of its tree, which is the left of the map's end node, here.
+        static let categories = 0x78
+        /// The keys FM is in the middle of changing, (begin, end) of pointers to them.
+        static let changing = 0xe0
+        static let nodeLeft = 0
+        static let nodeRight = 8
+        static let nodeKey = 0x20
+        static let nodeEntries = 0x28
+        static let entrySize = 16
+        static let entryValue = 8
+        /// A key's four-character code, or, when that's "NULL", the one at `keyCodeIfNull`.
+        static let keyCode = 0xc
+        static let keyCodeIfNull = 8
+        static let null: UInt32 = 0x4e55_4c4c
+        /// The category FM's preference scope is in.
+        static let scopeCategory = 0x10
+        /// A yes/no value's vtable is this far into the class `Mac27.preferenceBool` holds, and its value is a byte here.
+        static let boolVtable = 0x18
+        static let boolValue = 8
+        /// The store that reads FM's preferences folder, whose vtable is `Mac27.preferenceStore`. It holds the folder at
+        /// `storeFolder`, an object with the folder's path as FM's text at `folderPath`, and reads `<key's name>.xml` there.
+        static let store = 0xf8
+        static let storeFolder = 0x28
+        static let folderPath = 0x10
+    }
+
+    /// FM's string lookup, which `Mac27.translationsGlobal` holds.
+    enum Translations {
+        /// The lookup's table.
+        static let table = 8
+        /// In the table: the game's language, a symbol whose name is FM's text.
+        static let language = 0x78
+        /// In the table: which set of texts FM asks for, the top four bits of each text's key in the language file.
+        static let platform = 0x214
+        /// The set FM's Mac build asks for, and the only one FM Starship reads.
+        static let ourPlatform: UInt32 = 1
+    }
 }

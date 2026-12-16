@@ -66,7 +66,8 @@ final class HiddenExportTests: XCTestCase {
 
     private func csv(_ columns: [Col], _ person: Person, hidden: Bool, reveal: Reveal) -> [[String]] {
         let data = AppModel.exportFile(.csv, columns: everyColumn(columns), rows: [person], showHidden: hidden,
-                                       showAbility: hidden && reveal != .hidden, reveal: reveal, title: "Test")
+                                       showAbility: hidden && reveal != .hidden, reveal: reveal, staffAttributes: .numbers,
+                                       title: "Test")
         return String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline)
             .map { line in line.split(separator: ",", omittingEmptySubsequences: false).map { String($0).trimmingCharacters(in: ["\u{FEFF}"]) } }
     }
@@ -167,8 +168,8 @@ final class HiddenExportTests: XCTestCase {
 
     func testAnExportedAbilityCellIsEmptyWhenAbilityIsOff() throws {
         let ca = try XCTUnwrap(Columns.forPlayers().first { $0.name == "CA" })
-        XCTAssertEqual(AppModel.exportCell(ca, player(), reveal: .hidden), ExportCell(.none))
-        XCTAssertEqual(AppModel.exportCell(ca, player(), reveal: .exact), ExportCell(.int(187)))
+        XCTAssertEqual(AppModel.exportCell(ca, player(), reveal: .hidden, staffAttributes: .numbers), ExportCell(.none))
+        XCTAssertEqual(AppModel.exportCell(ca, player(), reveal: .exact, staffAttributes: .numbers), ExportCell(.int(187)))
     }
 
     func testAColumnFilterOnAHiddenColumnDoesNothingWhileHiddenAttributesIsOff() {
