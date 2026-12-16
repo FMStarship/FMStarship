@@ -7,6 +7,8 @@ public struct ClubDashboard {
     public struct Fact: Identifiable {
         public let label: String
         public let value: String
+        /// `.bad` for a budget below 0, nil for the usual colour.
+        public var tone: Tone? = nil
         public var id: String { label }
     }
 
@@ -62,8 +64,8 @@ public struct ClubDashboard {
 
         var facts: [Fact] = []
         if let budget = session.budget {
-            facts.append(Fact(label: "Transfer budget", value: units.budgetText(budget.transfer)))
-            facts.append(Fact(label: "Wage room", value: units.wageRoomText(budget.wageRoom)))
+            facts.append(Fact(label: "Transfer budget", value: units.budgetText(budget.transfer), tone: budget.transfer < 0 ? .bad : nil))
+            facts.append(Fact(label: "Wage room", value: units.wageRoomText(budget.wageRoom), tone: budget.wageRoom < 0 ? .bad : nil))
         }
         if !firstTeam.isEmpty {
             facts.append(Fact(label: "First team", value: "\(firstTeam.count) players"))

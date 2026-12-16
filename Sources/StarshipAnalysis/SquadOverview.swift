@@ -164,7 +164,8 @@ public final class SquadOverview: OverviewReport {
         var headline = summary + ". " + parts.joined(separator: " and ").capitalizedFirst + "."
         if let budget = session.budget {
             let spend = budget.transfer > 0 ? "\(units.moneyText(Double(budget.transfer))) to spend" : "Nothing to spend"
-            let room = budget.wageRoom > 0 ? "\(units.wageText(budget.wageRoom, suffix: true)) wage room" : "no wage room"
+            let room = budget.wageRoom > 0 ? "\(units.wageText(budget.wageRoom, suffix: true)) wage room"
+                : budget.wageRoom == 0 ? "no wage room" : "wages \(units.wageText(-budget.wageRoom, suffix: true)) over budget"
             headline += " \(spend), \(room)."
         }
         self.headline = headline
@@ -207,7 +208,7 @@ public final class SquadOverview: OverviewReport {
         let candidates = session.db.players.filter {
             $0.block != 0 && $0.clubFull != club && $0.loanClubFull != club && !$0.notForSale && $0.ca >= floor && Self.signingAges.contains($0.age)
                 && session.canSign($0)
-                && $0.isNatural(at: slot.position) && $0.wage <= budget.wageRoom && !excluded.contains($0.index)
+                && $0.isNatural(at: slot.position) && $0.wage <= max(0, budget.wageRoom) && !excluded.contains($0.index)
         }.stableSorted { $0.ca != $1.ca ? $0.ca > $1.ca : $0.pa > $1.pa }
 
         var found: [(player: Player, rating: RoleBook.Rating, loan: Bool)] = []

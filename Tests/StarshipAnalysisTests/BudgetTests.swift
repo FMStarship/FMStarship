@@ -1,3 +1,4 @@
+@testable import StarshipAnalysis
 @testable import StarshipCore
 import XCTest
 
@@ -24,5 +25,30 @@ final class BudgetTests: XCTestCase {
 
     func testWageRoomIsTheWageBudgetLessTheWagesPaid() {
         XCTAssertEqual(GameReader.budget(molde()).wageRoom, 51_321)
+    }
+
+    /// Barcelona's words on a real save, 8/9/2026: wages £27,010 a week over the wage budget, which FM Starship shows.
+    func testAClubOverItsWageBudgetHasWageRoomBelowZero() {
+        var record = molde()
+        withUnsafeBytes(of: Int32(4_679_392).littleEndian) { record.replaceSubrange(0x808..<0x80c, with: $0) }
+        withUnsafeBytes(of: Int32(4_706_402).littleEndian) { record.replaceSubrange(0x814..<0x818, with: $0) }
+        XCTAssertEqual(GameReader.budget(record).wageRoom, -27_010)
+    }
+
+    /// The Dashboard's tile shows how far over, in red, and a club with room left keeps the usual colour.
+    func testTheDashboardShowsWageRoomBelowZeroInRed() {
+        let db = Database()
+        db.gameDate = GameDate.checked(year: 2026, dayOfYear: 251)
+        db.budgets = [1: (transfer: 21_484_029, wageRoom: -27_010)]
+        let session = AnalysisSession(db: db, club: ChosenClub(team: 1, name: "Barcelona"), display: DisplayOptions(reveal: .numbers, showHidden: true))
+        var room = ClubDashboard(session: session).facts.first { $0.label == "Wage room" }
+        XCTAssertEqual(room?.value, "-£27,010 p/w")
+        XCTAssertEqual(room?.tone, .bad)
+        XCTAssertNil(ClubDashboard(session: session).facts.first { $0.label == "Transfer budget" }?.tone)
+
+        db.budgets = [1: (transfer: 21_484_029, wageRoom: 51_321)]
+        room = ClubDashboard(session: session).facts.first { $0.label == "Wage room" }
+        XCTAssertEqual(room?.value, "£51,321 p/w")
+        XCTAssertNil(room?.tone)
     }
 }

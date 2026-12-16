@@ -896,12 +896,13 @@ public final class GameReader {
         return club == 0 ? "" : game.lengthPrefixedString(game.readPointer(club &+ Int64(MacLayout.Club.fullName)))
     }
 
-    /// What a club has left to spend, from the start of its CLUB_FINANCE record.
+    /// What a club has left to spend, from the start of its CLUB_FINANCE record. The wage room is below 0 for a club
+    /// whose wages are over its wage budget.
     static func budget(_ finance: [UInt8]) -> (transfer: Int64, wageRoom: Int) {
         typealias F = MacLayout.Finance
         let transfer = Int64(Int32(bitPattern: GameReader.u32(finance, F.transferBudget)))
         let wageRoom = Int(Int32(bitPattern: GameReader.u32(finance, F.wageRoom))) - Int(Int32(bitPattern: GameReader.u32(finance, F.wageSpent)))
-        return (transfer, max(0, wageRoom))
+        return (transfer, wageRoom)
     }
 
     /// FM keeps a club's men and women as two clubs, usually with one name, and everything here tells clubs apart by

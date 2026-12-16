@@ -33,7 +33,9 @@ struct NativeDashboard {
         for fact in dashboard.facts {
             let tile = try page.tile(width: 200)
             try ui.add(try ui.text(fact.label, ["body-md-strong", "global-text-primary"]), to: tile)
-            try ui.add(try page.spaced(try ui.text(fact.value, ["heading-xl", "brand-foundation-horizon-color"]), top: 6), to: tile)
+            let value = try ui.text(fact.value, ["heading-xl", "brand-foundation-horizon-color"])
+            if let tone = fact.tone { try page.colour(value, tone) }
+            try ui.add(try page.spaced(value, top: 6), to: tile)
             try ui.add(tile, to: facts)
         }
         try ui.add(facts, to: body)
