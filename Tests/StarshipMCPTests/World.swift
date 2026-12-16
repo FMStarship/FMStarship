@@ -33,6 +33,8 @@ final class FakeEngine: GameRulesEngine, PositionalRoleEngine, StaffLimitsEngine
     }
     /// Staff FM says wouldn't join at any level, staff FM gives no answer for, and false for FM not answering about staff at all.
     var staffWontJoin: Set<UInt32> = []
+    /// The same by record, for people FM hasn't given an ID yet, who share one.
+    var staffWontJoinRecords: Set<Int64> = []
     var staffUnanswered: Set<UInt32> = []
     var staffAnswers = true
     /// The staff FM was asked about.
@@ -40,7 +42,8 @@ final class FakeEngine: GameRulesEngine, PositionalRoleEngine, StaffLimitsEngine
     var staffAsked: Set<UInt32> { lock.withLock { askedStaff } }
     func staffInterest(staff: Staff, team: Int64, level: Int) -> Bool? {
         lock.withLock { _ = askedStaff.insert(staff.uid) }
-        return staffAnswers && !staffUnanswered.contains(staff.uid) ? staffJoinLevels.contains(level) && !staffWontJoin.contains(staff.uid) : nil
+        return staffAnswers && !staffUnanswered.contains(staff.uid)
+            ? staffJoinLevels.contains(level) && !staffWontJoin.contains(staff.uid) && !staffWontJoinRecords.contains(staff.block) : nil
     }
     /// FM's staff-rule levels at which people would join: the first team only, unless a test says otherwise.
     var staffJoinLevels: Set<Int> = [1]
@@ -167,9 +170,14 @@ final class FakeEngine: GameRulesEngine, PositionalRoleEngine, StaffLimitsEngine
     /// First 1 was trained at the club, First 2 in its nation, and nobody else.
     func homeGrown(player: Player) -> HomeGrown? { player.uid == 1 ? .club : player.uid == 2 ? .nation : .no }
 
+    /// The records of the players whose match history FM was asked for, in order.
+    private var askedHistories: [Int64] = []
+    var historiesAsked: [Int64] { lock.withLock { askedHistories } }
+
     /// The club's first eleven played both league matches, number 9 scoring in each and number 11 coming off after 64
     /// minutes in the second, where 12 sat on the bench. Number 13's last 20 matches start after the first one.
     func matchHistory(player: Player) -> MatchHistory? {
+        lock.withLock { askedHistories.append(player.block) }
         guard player.clubFull == World.club else { return MatchHistory() }
         let uid = Int(player.uid)
         func match(_ day: Int, opponent: Int64, played: Bool = true) -> PlayerMatch {

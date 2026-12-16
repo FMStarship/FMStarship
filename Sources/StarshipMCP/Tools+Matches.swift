@@ -205,7 +205,7 @@ extension Toolbox {
         }
         played.sort { ($0.1.minutes, $0.1.rating ?? 0) > ($1.1.minutes, $1.1.rating ?? 0) }
         let rows: [JSON] = played.map { player, record in
-            .array([.int(Int(player.uid)), .string(player.name), .int(record.minutes), record.rating.map { .double($0) } ?? .null,
+            .array([Output.uid(player), .string(player.name), .int(record.minutes), record.rating.map { .double($0) } ?? .null,
                     .int(record.goals), .int(record.assists), .int(record.yellow), .int(record.red), record.xG.map { .double($0) } ?? .null])
         }
         pairs += [("columns", .array((["uid"] + Self.matchPlayerColumns).map { .string($0) })), ("rows", .array(rows))]

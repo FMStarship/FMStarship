@@ -110,6 +110,7 @@ final class CallContext {
     /// ("player" or "staff") picks a side, and with none he's the player.
     func person(_ uid: Int, kind: String? = nil) throws -> Person {
         guard uid >= 0, uid <= Int(UInt32.max) else { throw ToolError("Nobody in this save has uid \(uid).") }
+        guard UInt32(uid) != Person.noID else { throw ToolError(Self.placeholder) }
         let people = toolbox.people(read)
         let player = people.players[UInt32(uid)], staff = people.staff[UInt32(uid)]
         switch kind {
@@ -124,6 +125,10 @@ final class CallContext {
             return person
         }
     }
+
+    /// What a uid of 4294967295 is.
+    static let placeholder = "uid \(Person.noID) isn't a person: it's FM's placeholder for people it hasn't given an ID yet, "
+        + "which several can have at once. Lists give them no uid, so they can't be asked for by one."
 
     /// The staff side of a player who is also a member of staff, as a player/manager is.
     func staffSide(of player: Player) -> Staff? { toolbox.people(read).staff[player.uid] }
@@ -220,12 +225,13 @@ public final class Toolbox: ToolProvider {
         return session
     }
 
-    /// Players and staff by uid, kept apart as the app keeps them: a player/manager is in both under one uid.
+    /// Players and staff by uid, kept apart as the app keeps them: a player/manager is in both under one uid. Not those FM
+    /// hasn't given an ID yet, who share its placeholder for one.
     func people(_ read: GameRead) -> (players: [UInt32: Player], staff: [UInt32: Staff]) {
         if peopleRead != read.number || (playersByUID.isEmpty && staffByUID.isEmpty) {
             var players: [UInt32: Player] = [:], staff: [UInt32: Staff] = [:]
-            for person in read.database.staff { staff[person.uid] = person }
-            for person in read.database.players { players[person.uid] = person }
+            for person in read.database.staff where person.hasID { staff[person.uid] = person }
+            for person in read.database.players where person.hasID { players[person.uid] = person }
             playersByUID = players
             staffByUID = staff
             peopleRead = read.number

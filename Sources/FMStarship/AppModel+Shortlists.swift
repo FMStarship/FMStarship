@@ -19,7 +19,7 @@ extension AppModel {
     func shortlistEntries(_ people: [Person], isStaff: Bool) -> [MenuEntry] {
         let lists = ShortlistFile.list(isStaff: isStaff, roots: shortlistRoots)
         var entries = lists.map { entry -> MenuEntry in
-            let have = people.filter { entry.shortlist.uids.contains($0.uid) }.count
+            let have = people.filter { $0.hasID && entry.shortlist.uids.contains($0.uid) }.count
             let note = have == people.count ? " - already in it" : have > 0 ? " - \(have) already in it" : ""
             return MenuEntry("\(entry.shortlist.name)  (\(entry.shortlist.uids.count))\(note)", enabled: have < people.count) { [weak self] in
                 self?.addToShortlist(people, at: entry.url)
@@ -34,11 +34,27 @@ extension AppModel {
         return entries
     }
 
+    /// FM's shortlists hold people by their ID, so nobody FM hasn't given one yet can go on one: FM's placeholder for them
+    /// would name nobody. Who's left out, as a sentence, or nil.
+    static func leftOffShortlists(_ people: [Person]) -> String? {
+        let left = people.filter { !$0.hasID }
+        guard let first = left.first else { return nil }
+        return left.count == 1 ? "Left out \(first.name): FM hasn't given them an ID yet, and a shortlist needs one."
+            : "Left out \(left.count) people FM hasn't given an ID yet: a shortlist needs one."
+    }
+
     /// Keeps the previous version as `.bak`.
     func addToShortlist(_ people: [Person], at url: URL) {
+        let left = Self.leftOffShortlists(people)
+        let people = people.filter(\.hasID)
+        if people.isEmpty, let left {
+            status = left
+            return
+        }
         do {
             let (shortlist, added) = try ShortlistFile.add(people.map(\.uid), to: url)
-            status = "Added \(added) to shortlist \"\(shortlist.name)\" (now \(shortlist.uids.count)). In FM: Shortlist > Load it."
+            status = ["Added \(added) to shortlist \"\(shortlist.name)\" (now \(shortlist.uids.count)). In FM: Shortlist > Load it.", left]
+                .compactMap { $0 }.joined(separator: " ")
             shortlistsChanged()
             refreshOpenShortlist(url, uids: shortlist.uids)
         } catch {
@@ -96,11 +112,18 @@ extension AppModel {
             saveAsShortlist(people, isStaff: isStaff, name: isStaff ? "FM Starship staff" : "FM Starship players")
             return
         }
+        let left = Self.leftOffShortlists(people)
+        let people = people.filter(\.hasID)
+        if people.isEmpty, let left {
+            Dialogs.inform("FM shortlist", left)
+            return
+        }
         Dialogs.ask("New FM shortlist", "Name for the shortlist:", initial: isStaff ? "Staff targets" : "Targets") { [weak self] name in
             guard let self else { return }
             do {
                 try ShortlistFile.create(name: name, isStaff: isStaff, uids: people.map(\.uid), in: folder)
-                self.status = "Made shortlist \"\(name)\" with \(people.count). In FM: Shortlist > Load it."
+                self.status = ["Made shortlist \"\(name)\" with \(people.count). In FM: Shortlist > Load it.", left]
+                    .compactMap { $0 }.joined(separator: " ")
                 self.shortlistsChanged()
             } catch ShortlistError.alreadyExists(let url) {
                 let file = url.deletingPathExtension().lastPathComponent
@@ -117,6 +140,12 @@ extension AppModel {
     func saveAsShortlist(_ people: [Person], isStaff: Bool, name: String) {
         guard !people.isEmpty else {
             Dialogs.inform("FM shortlist", "There's nobody to save - select some rows first.")
+            return
+        }
+        let left = Self.leftOffShortlists(people)
+        let people = people.filter(\.hasID)
+        if people.isEmpty, let left {
+            Dialogs.inform("FM shortlist", left)
             return
         }
         let folder = ShortlistFile.folder(create: true, isStaff: isStaff, roots: shortlistRoots)
@@ -140,7 +169,8 @@ extension AppModel {
             let inFolder = folder?.standardizedFileURL.path == url.deletingLastPathComponent().standardizedFileURL.path
             let elsewhere = inFolder ? "" : "FM looks for shortlists in:\n\(folder?.path ?? "your FM folder/shortlists")\n\n"
             let how = isStaff ? "Load it from the Staff Shortlist tab (not Shortlists)." : "FM leaves out players who are already at your club."
-            Dialogs.inform("FM shortlist", "Saved \"\(saved)\" (\(what)).\n\n\(elsewhere)In FM, use Shortlist > Load. \(how)")
+            Dialogs.inform("FM shortlist", "Saved \"\(saved)\" (\(what)).\n\n\(elsewhere)In FM, use Shortlist > Load. \(how)"
+                           + (left.map { "\n\n\($0)" } ?? ""))
             self?.status = "Saved FM shortlist \"\(saved)\" - \(what)."
             self?.shortlistsChanged()
         }

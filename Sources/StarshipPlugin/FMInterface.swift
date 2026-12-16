@@ -1896,7 +1896,8 @@ final class FMInterface {
             guard let table = finder.find(options) else { return nil }
             return .tables([TableSection(title: "Bargains", table: table, fmColumns: bargainColumns, fmExtras: ["CA", "PA", "Would join on"])])
         case .shortlists:
-            let players = Dictionary(session.db.players.map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
+            // Not those FM hasn't given an ID yet, who share its placeholder: a list holding it names none of them.
+            let players = Dictionary(session.db.players.filter(\.hasID).map { ($0.uid, $0) }, uniquingKeysWith: { first, _ in first })
             // Only FM's own folders: looking in Documents, where the Windows game keeps them, or in iCloud Drive, would make
             // macOS ask the player whether FM may, which FM never does itself.
             var roots = ShortlistFile.fmFolderRoots()

@@ -99,6 +99,7 @@ public protocol OverviewReport: AnyObject {
     var exportTitle: String { get }
     /// Places free at the club, for reports that have any.
     var emptyPlaces: Int { get }
+    /// `taken` holds whoever earlier rows suggested, by FM's database index, since its placeholder ID names several people.
     func search(_ row: OverviewRow, taken: inout Set<UInt32>, isCancelled: () -> Bool) -> OverviewResult?
 }
 

@@ -122,7 +122,7 @@ extension Toolbox {
         }
     }
 
-    /// Each player's record of his form, read once for an answer.
+    /// Each player's record of his form, read once for an answer. By FM's index, as people FM hasn't given an ID yet share a uid.
     final class Histories {
         private let engine: GameRulesEngine
         private var found: [UInt32: MatchHistory?] = [:]
@@ -132,9 +132,9 @@ extension Toolbox {
         }
 
         func of(_ player: Player) -> MatchHistory? {
-            if let known = found[player.uid] { return known }
+            if let known = found[player.index] { return known }
             let history = engine.matchHistory(player: player)
-            found[player.uid] = .some(history)
+            found[player.index] = .some(history)
             return history
         }
     }

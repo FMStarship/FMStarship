@@ -83,14 +83,15 @@ extension Toolbox {
     /// The squad's columns for these, each only while it can be given. The caller has brought each row's state up to date.
     static func stateFields(_ db: Database, _ engine: GameRulesEngine?, _ states: PlayerStateSource?,
                             _ bookings: BookingSource?) -> [Output.Field] {
+        // By FM's index, as people FM hasn't given an ID yet share a uid.
         final class Known {
             var fitness: [UInt32: Fitness?] = [:]
         }
         let known = Known()
         func fitness(_ person: Person) -> Fitness? {
-            if let found = known.fitness[person.uid] { return found }
+            if let found = known.fitness[person.index] { return found }
             let found = (person as? Player)?.fitness(engine)
-            known.fitness[person.uid] = .some(found)
+            known.fitness[person.index] = .some(found)
             return found
         }
         var fields: [Output.Field] = []

@@ -162,13 +162,15 @@ extension Toolbox {
         return person(sender, people, job: item.senderJob)
     }
 
-    /// A person a news item names, with the uid the other tools take when FM Starship reads them.
+    /// A person a news item names, with the uid the other tools take when FM Starship reads them. Null for someone FM hasn't
+    /// given an ID yet, as in every list, and none for someone FM Starship doesn't read.
     private static func person(_ person: NewsPerson, _ people: (players: [UInt32: Player], staff: [UInt32: Staff]),
                                job: String? = nil) -> JSON {
         let known: Person? = person.isPlayer ? people.players[person.uid] : people.staff[person.uid] ?? people.players[person.uid]
         let name = known?.name ?? person.name
+        let uid: JSON? = known.map(Output.uid) ?? (person.uid == Person.noID ? .some(.null) : .none)
         return .object(dropping: [
-            ("uid", known.map { .int(Int($0.uid)) }),
+            ("uid", uid),
             ("name", .string(name.isEmpty ? someone : name)),
             ("job", job.map { .string($0) }),
         ])
@@ -230,7 +232,7 @@ extension Toolbox {
             return .object([("contracts_expiring", .array(indexes.map { index in
                 guard let known = names[index] else { return .object([("name", .string(someone + " (database index \(index))"))]) }
                 let here = known.clubFull == club
-                return .object(dropping: [("uid", .int(Int(known.uid))), ("name", .string(known.name)),
+                return .object(dropping: [("uid", Output.uid(known)), ("name", .string(known.name)),
                                           ("job", (known as? Staff).flatMap { Output.text($0.job) }),
                                           ("contract_ends_now", here ? known.contractEnd.map { .string(Output.iso($0)) } : nil),
                                           ("now_at", here ? nil : .string(known.clubFull.isEmpty ? "no club" : known.clubFull))])

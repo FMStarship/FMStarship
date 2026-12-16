@@ -161,7 +161,7 @@ extension Toolbox {
                             changedDepends.append("\(name), \(text)")
                         }
                         func people(_ list: [Player]) -> JSON? {
-                            list.isEmpty || rule.isSize ? nil : .array(list.map { .object([("uid", .int(Int($0.uid))), ("name", .string($0.name))]) })
+                            list.isEmpty || rule.isSize ? nil : .array(list.map { .object([("uid", Output.uid($0)), ("name", .string($0.name))]) })
                         }
                         changed = .object(dropping: [
                             ("first_team", .int(firstAfter)),
@@ -183,7 +183,7 @@ extension Toolbox {
                     ("standing", standing.map { .string($0) }),
                     ("text", .string(text)),
                     ("players", everyone || countsOff != nil ? nil : whole.players.map { found in
-                        .array(found.map { .object([("uid", .int(Int($0.uid))), ("name", .string($0.name)),
+                        .array(found.map { .object([("uid", Output.uid($0)), ("name", .string($0.name)),
                                                     ("squad", .string($0.squad))]) })
                     }),
                     ("everyone_counts", everyone && !rule.isSize ? .bool(true) : nil),
@@ -209,12 +209,12 @@ extension Toolbox {
                          + "than guessed.")
             changed = .object(dropping: [
                 ("add", .array(change.joining.map { player in
-                    .object([("uid", .int(Int(player.uid))), ("name", .string(player.name)), ("joins", .string(Self.joins(player, club: club)))])
+                    .object([("uid", Output.uid(player)), ("name", .string(player.name)), ("joins", .string(Self.joins(player, club: club)))])
                 } + change.promoted.map { player in
-                    .object([("uid", .int(Int(player.uid))), ("name", .string(player.name)),
+                    .object([("uid", Output.uid(player)), ("name", .string(player.name)),
                              ("joins", .string("the first team, from the \(player.squad.isEmpty ? "club's other squads" : player.squad)"))])
                 })),
-                ("remove", .array(change.leaving.map { .object([("uid", .int(Int($0.uid))), ("name", .string($0.name)), ("squad", .string($0.squad))]) })),
+                ("remove", .array(change.leaving.map { .object([("uid", Output.uid($0)), ("name", .string($0.name)), ("squad", .string($0.squad))]) })),
                 ("first_team", .int(firstTeam.filter { !leaving.contains($0.uid) }.count + joining + change.promoted.count)),
                 ("whole_club", .int(players.filter { !leaving.contains($0.uid) }.count + joining)),
                 ("at_or_past_a_limit", countsOff != nil ? nil : .array(changedLimits.map { .string($0) })),

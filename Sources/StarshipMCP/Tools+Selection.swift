@@ -92,7 +92,7 @@ extension Toolbox {
                 unreadable = true
                 return .array([.null, .string(Self.unread + " (database index \(index))")] + places + stateColumns.map { _ in JSON.null })
             }
-            return .array([.int(Int(player.uid)), .string(player.name)] + places + state(player, "in the starting eleven"))
+            return .array([Output.uid(player), .string(player.name)] + places + state(player, "in the starting eleven"))
         }
         let positions = Output.columns(["Position"], in: Columns.forPlayers(), context.visibility).first
         let bench: [JSON] = tactic.substitutes.map { place, sub in
@@ -101,7 +101,7 @@ extension Toolbox {
                 return .array([.null, .int(place), .string(Self.unread + " (database index \(sub.index))"), .null]
                               + stateColumns.map { _ in JSON.null })
             }
-            return .array([.int(Int(player.uid)), .int(place), .string(player.name), positions?.value(player) ?? .null]
+            return .array([Output.uid(player), .int(place), .string(player.name), positions?.value(player) ?? .null]
                           + state(player, "on the bench"))
         }
 
@@ -200,14 +200,14 @@ extension Toolbox {
                 && Self.twice(report.tactic) == nil
         }) else { return nil }
         let eleven: [JSON] = report.tactic.slots.stableSorted { $0.pitchOrder < $1.pitchOrder }.map { slot in
-            .array([slot.player.map { .int(Int($0.uid)) } ?? .null,
+            .array([slot.player.map(Output.uid) ?? .null,
                     slot.player.map { .string($0.name) } ?? (slot.index == nil ? .null : .string(Self.unread)),
                     .string(slot.label), .string(slot.roleName),
                     .string(TacticSlot.label(position: slot.positionWithoutBall, side: slot.sideWithoutBall)),
                     .string(slot.roleNameWithoutBall)])
         }
         let subs: [JSON] = report.tactic.substitutes.map { place, sub in
-            .array([sub.player.map { .int(Int($0.uid)) } ?? .null, .int(place), .string(sub.player?.name ?? Self.unread)])
+            .array([sub.player.map(Output.uid) ?? .null, .int(place), .string(sub.player?.name ?? Self.unread)])
         }
         return .object([
             ("opponent", .string(opponent)), ("report_date", .string(Output.iso(report.date))),

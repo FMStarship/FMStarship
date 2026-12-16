@@ -185,6 +185,7 @@ public enum SquadPlanner {
                                isCancelled: () -> Bool = { false }, status: (String) -> Void = { _ in }) -> (picks: [Pick], interestChecked: Bool) {
         let club = session.club.name
         var picks: [Pick] = []
+        // By FM's database index, as its placeholder ID names several people.
         var taken = Set<UInt32>()
         var money = budget
         var wageRoom = wages
@@ -199,7 +200,7 @@ public enum SquadPlanner {
 
             let candidates = session.db.players.filter {
                 $0.block != 0 && $0.clubFull != club && $0.loanClubFull != club && !$0.notForSale && $0.ca >= line.wantCA
-                    && (16...30).contains($0.age) && covers($0, line.group) && !taken.contains($0.uid) && session.canSign($0)
+                    && (16...30).contains($0.age) && covers($0, line.group) && !taken.contains($0.index) && session.canSign($0)
             }.stableSorted { $0.ca != $1.ca ? $0.ca > $1.ca : $0.pa > $1.pa }
 
             var found: [(player: Player, loan: Bool)] = []
@@ -221,7 +222,7 @@ public enum SquadPlanner {
 
             for (index, choice) in found.enumerated() {
                 picks.append(Pick(line: line, player: choice.player, main: index == 0, loan: choice.loan))
-                taken.insert(choice.player.uid)
+                taken.insert(choice.player.index)
                 if index == 0 {
                     money -= choice.loan || choice.player.club.isEmpty ? 0 : choice.player.value
                     wageRoom -= choice.player.wage

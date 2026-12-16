@@ -8,7 +8,7 @@ struct ShortlistFilter {
     let myClub: String
 
     func includes(_ person: Person) -> Bool {
-        uids.contains(person.uid) && (myClub.isEmpty || person.clubFull != myClub)
+        person.hasID && uids.contains(person.uid) && (myClub.isEmpty || person.clubFull != myClub)
     }
 }
 

@@ -50,6 +50,7 @@ extension Toolbox {
         let (club, snaps) = try developmentRecord(try args.string("club"), context)
         let since = try Self.date(args, "since").map(Output.iso), until = try Self.date(args, "until").map(Output.iso)
         let uid = try args.int("uid", in: 0...Int(UInt32.max)).map(UInt32.init)
+        if uid == Person.noID { throw ToolError(CallContext.placeholder) }
         let dates = snaps.map { Output.iso($0.gameDate) }
         var window = snaps.filter { snap in
             let day = Output.iso(snap.gameDate)

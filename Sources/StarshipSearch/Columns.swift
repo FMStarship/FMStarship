@@ -245,7 +245,8 @@ public enum Columns {
             }, isDefault: false, numeric: true, width: 60),
             Col("Best role (OOP)", "General", { .text(player($0).bestRoleOop) }, isDefault: false, numeric: false, width: 170),
             Col("Date of birth", "General", birthText, isDefault: false, numeric: false, width: 80),
-            Col("Unique ID", "General", { .int(Int($0.uid)) }, isDefault: false, numeric: true, width: 80),
+            // Empty for someone FM hasn't given an ID yet: its placeholder isn't theirs.
+            Col("Unique ID", "General", { $0.hasID ? .int(Int($0.uid)) : .empty }, isDefault: false, numeric: true, width: 80),
             Col("CA", "Ability", { .int(player($0).ca) }, isDefault: true, numeric: true, width: 38, ability: true),
             Col("PA", "Ability", { .int(player($0).pa) }, isDefault: true, numeric: true, width: 38, ability: true),
             // Empty, not a dash, once the player is too old to grow, and most players are, so those sort last either way.

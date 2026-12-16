@@ -20,7 +20,8 @@ public struct ClubDashboard {
         public let odds: String?
         /// "117 → 147", in whatever way ability is being shown.
         public let path: String
-        public var id: UInt32 { player.uid }
+        /// FM's database index, as its placeholder ID names several people.
+        public var id: UInt32 { player.index }
     }
 
     public struct Issue: Identifiable {

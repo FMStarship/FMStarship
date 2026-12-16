@@ -61,7 +61,9 @@ public struct DevelopmentStore {
             }
             gameDate = date
             let rows = try c.decodeIfPresent([String: Row].self, forKey: .players) ?? [:]
-            players = Dictionary(rows.compactMap { key, row in UInt32(key).map { ($0, row) } }, uniquingKeysWith: { $1 })
+            // Not FM's placeholder for people it hasn't given an ID yet, which an older version could have kept for one of them.
+            players = Dictionary(rows.compactMap { key, row in UInt32(key).flatMap { $0 == Person.noID ? nil : ($0, row) } },
+                                 uniquingKeysWith: { $1 })
         }
 
         public func encode(to encoder: Encoder) throws {
@@ -115,7 +117,7 @@ public struct DevelopmentStore {
         snaps.removeAll { $0.gameDate.startOfGameDay == day }
 
         var snap = Snap(gameDate: day)
-        for p in db.players where p.clubFull == club && p.block != 0 && p.ca > 0 {
+        for p in db.players where p.clubFull == club && p.block != 0 && p.ca > 0 && p.hasID {
             let attr = (0..<min(54, Names.playerAttrs.count)).map { UInt8(p.attribute(at: $0)) }
             snap.players[p.uid] = Row(name: p.name, ca: p.ca, pa: p.pa, attr: attr)
         }
