@@ -27,6 +27,7 @@ final class HiddenOffTests: XCTestCase {
         ("find_bargains", ["kind": "wonderkids", "only_join": false]),
         ("recommend_staff", ["role": "Coach", "only_join": false]), ("recommend_staff", ["role": "Assistant Manager"]),
         ("recommend_staff", ["role": "Director of Football", "only_join": false]), ("recommend_staff", ["role": "Manager", "level": "youth"]),
+        ("recommend_staff", ["role": "Coach", "nation": "Mock", "only_join": false]),
         ("fixtures", [:]), ("fixtures", ["from": "2026-09-01"]), ("fixtures", ["club": "Rivals FC", "from": "2026-09-01"]),
         ("results", [:]), ("results", ["date": "2026-09-20"]), ("results", ["date": "2026-09-13"]), ("league_table", [:]),
         ("development", [:]), ("development", ["uid": 12]), ("development", ["uid": 1]), ("selection", [:]), ("inbox", [:]), ("inbox", ["kind": "injury"]), ("inbox", ["important": true]),

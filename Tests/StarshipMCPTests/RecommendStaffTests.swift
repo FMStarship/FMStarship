@@ -150,6 +150,7 @@ final class RecommendStaffTests: XCTestCase {
         let said = answer["interest"]?.string ?? ""
         XCTAssertTrue(said.hasPrefix("Everyone listed is someone FM says would join Testing FC's first team and take the job of coach."), said)
         XCTAssertTrue(said.contains("FM was asked about the best 600 for the job who pass these settings and no further"), said)
+        XCTAssertTrue(said.contains("a lower wage_max, an age_max or a nation reaches others."), said)
 
         // Nobody to find: still not "Nobody", as FM wasn't asked about everyone. FM's answers last the session, so a new one.
         let noneEngine = FakeEngine()
@@ -547,5 +548,99 @@ final class RecommendStaffTests: XCTestCase {
         let physio = try harness.answer("recommend_staff", ["role": "Head Physio", "only_join": false])
         XCTAssertEqual(physio["wants_job_note"], "Wants job is how keen they are to be a physio: FM keeps one preference for physio and head physio.")
         XCTAssertNil(try harness.answer("recommend_staff", ["role": "Physio", "only_join": false])["wants_job_note"])
+    }
+
+    // MARK: Nationality
+
+    /// Only candidates of that nationality, as search_staff's nation filter matches it, each with their nation, with Hidden
+    /// attributes on and off. The club's own staff, whom the list is compared with, aren't filtered.
+    func testANationKeepsOnlyThatNationsCandidates() throws {
+        for hidden in [true, false] {
+            let harness = harness(hidden: hidden)
+            let staff = harness.source.database.staff
+            staff.first { $0.uid == 503 }?.nation = "Freedonia"
+            staff.first { $0.uid == 505 }?.nation = "Freedonia"
+            let everyone = try harness.answer("recommend_staff", ["role": "Coach"])
+            XCTAssertEqual(Set(uids(everyone)), [502, 503])
+            XCTAssertEqual(everyone.columnNames.last, "Nation")
+            XCTAssertEqual(everyone.rowsByName.first { $0["uid"] == 502 }?["Nation"], "Mockovia")
+            XCTAssertEqual(everyone.columnNames.contains("FM stars"), hidden, "Hidden attributes is \(hidden ? "on" : "off")")
+
+            let free = try harness.answer("recommend_staff", ["role": "Coach", "nation": "freedon"])
+            XCTAssertEqual(uids(free), [503], "contains, ignoring case, and not the Freedonian who wouldn't come")
+            XCTAssertTrue(free.rowsByName.allSatisfy { $0["Nation"] == "Freedonia" })
+            XCTAssertTrue(free["head"]?.string?.hasPrefix("You have 1 coach;") ?? false, free["head"]?.text ?? "")
+            XCTAssertEqual(uids(try harness.answer("recommend_staff", ["role": "Coach", "nation": "=Freedonia"])), [503])
+
+            // A nation someone has, but nobody passes with it: the hint says the nation can go too.
+            let young = try harness.answer("recommend_staff", ["role": "Coach", "nation": "Freedonia", "age_max": 40])
+            XCTAssertTrue(uids(young).isEmpty)
+            XCTAssertTrue(young["interest"]?.string?.hasPrefix("Nobody FM says would join Testing FC's first team") ?? false,
+                          young["interest"]?.text ?? "")
+            XCTAssertEqual(young["status"]?.string, "Nobody found with these settings - try a higher wage, another team level, wants_job "
+                + "anyone, only_join false, or leave out nation.")
+            let noNation = try harness.answer("recommend_staff", ["role": "Coach", "age_max": 40])
+            XCTAssertFalse(noNation["status"]?.string?.contains("nation") ?? true, noNation["status"]?.text ?? "")
+
+            let open = try harness.answer("recommend_staff", ["role": "Coach", "nation": "Freedonia", "only_join": false])
+            XCTAssertEqual(uids(open), [505, 503], "everyone of that nation, best first, whether they'd come or not")
+        }
+    }
+
+    /// A nation nobody in the save has, as Norway is in a Norwegian game, where FM says Norge, is refused, not answered as
+    /// nobody who'd come. = is the exact name.
+    func testANationNobodyHasIsRefused() throws {
+        let harness = harness()
+        for nation in ["Norway", "=Mock"] {
+            let refused = try harness.refusal("recommend_staff", ["role": "Coach", "nation": .string(nation)])
+            XCTAssertEqual(refused, "No member of staff in this save has a nationality matching \(nation). FM names nations in "
+                + "the game's language: Norge, not Norway, in a Norwegian game. A Nation column shows how.")
+            XCTAssertEqual(try harness.refusal("search_staff", ["nation": .string(nation)]), refused)
+        }
+        XCTAssertEqual(try harness.answer("search_staff", ["nation": "Mock", "age_max": 40])["found"], 0,
+                       "a nation someone has, with nobody else passing, is an empty list")
+    }
+
+    /// A Freedonian coach ranked below 610 others who wouldn't come.
+    private func addLateFreedonian(_ harness: Harness, _ engine: FakeEngine) {
+        addCrowd(harness, engine)
+        let late = World.staff(2000, name: "Late Freedonian", job: "Coach", block: 2000, at: World.rivals)
+        late.nation = "Freedonia"
+        late.stars = [2, 2, 2, 2, 2, 2, 1, 1, 1]
+        late.prepare()
+        harness.source.database.staff.append(late)
+    }
+
+    /// The nation is chosen before FM is asked, so the best 600 it's asked about are that nation's, and someone ranked
+    /// below everyone else's first page, and the cap, is found.
+    func testANationsCandidatesAreFoundBelowEveryoneElse() throws {
+        let engine = FakeEngine()
+        let harness = harness(engine)
+        addLateFreedonian(harness, engine)
+        let everyone = try harness.answer("recommend_staff", ["role": "Coach"])
+        XCTAssertEqual(uids(everyone), [502, 503])
+        XCTAssertEqual(engine.staffAsked.count, 600)
+        XCTAssertFalse(engine.staffAsked.contains(2000), "ranked below the best 600")
+        XCTAssertTrue(everyone["interest"]?.string?.contains("best 600") ?? false)
+
+        // FM's answers last the session, so a new one.
+        let nationEngine = FakeEngine()
+        let nationHarness = self.harness(nationEngine)
+        addLateFreedonian(nationHarness, nationEngine)
+        let answer = try nationHarness.answer("recommend_staff", ["role": "Coach", "nation": "Freedonia"])
+        XCTAssertEqual(uids(answer), [2000])
+        XCTAssertEqual(nationEngine.staffAsked, [2000], "FM is asked about that nation's candidates and nobody else")
+        let said = answer["interest"]?.string ?? ""
+        XCTAssertTrue(said.hasPrefix("Everyone listed is someone FM says would join Testing FC's first team and take the job of coach."), said)
+        XCTAssertFalse(said.contains("best 600"), "one Freedonian is nowhere near the cap: \(said)")
+
+        // The cap with a nation: the hint names what else narrows it.
+        let crowdEngine = FakeEngine()
+        let crowdHarness = self.harness(crowdEngine)
+        addCrowd(crowdHarness, crowdEngine)
+        let crowd = try crowdHarness.answer("recommend_staff", ["role": "Coach", "nation": "Mockovia"])
+        XCTAssertEqual(crowdEngine.staffAsked.count, 600)
+        XCTAssertTrue(crowd["interest"]?.string?.hasSuffix("so there may be more further down: a lower wage_max or an age_max reaches others.")
+                      ?? false, crowd["interest"]?.text ?? "")
     }
 }

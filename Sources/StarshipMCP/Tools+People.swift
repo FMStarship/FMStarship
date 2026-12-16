@@ -8,7 +8,7 @@ extension Toolbox {
     static let squadColumns = ["Name", "Age", "Nation", "Position", "CA", "PA", "Value", "Wage", "Contract end", "Appearances",
                                "Goals", "Assists", "Average rating", "Yellow cards", "Red cards", "Form (last 5 ratings)", "Injury",
                                "Days out", "Transfer status", "Loan status", "On loan at"]
-    static let staffColumns = ["Name", "Job", "Age", "Squad", "CA", "PA", "Wage", "Contract end"]
+    static let staffColumns = ["Name", "Job", "Age", "Nation", "Squad", "CA", "PA", "Wage", "Contract end"]
     static let playerListColumns = ["Name", "Age", "Position", "Club", "On loan at", "Nation", "CA", "PA", "Value", "Wage", "Contract end",
                                     "Appearances"]
     static let staffListColumns = ["Name", "Job", "Age", "Club", "Nation", "CA", "PA", "Wage", "Contract end"]

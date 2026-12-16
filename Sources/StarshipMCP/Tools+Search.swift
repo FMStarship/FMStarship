@@ -141,6 +141,9 @@ extension Toolbox {
             }
             shownNames.append("Release clause")
         }
+        if found.isEmpty, let nation = try args.string("nation"), !context.db.players.contains(where: Self.playerNation(nation, visibility).matches) {
+            throw Self.unknownNation(nation, who: "player")
+        }
         let ordered = byStarts ? Self.byStarts(found, descending: descending)
             : Columns.ordered(players: found, sortBy: sort, descending: descending, byAbility: visibility.showsAbility)
         // A league filter can match leagues of one name in several countries, so the rows say whose league each is.
@@ -209,6 +212,9 @@ extension Toolbox {
         let limit = try args.int("limit", in: 1...100) ?? 25
 
         let found = filter.criteria().filter(context.db.staff)
+        if found.isEmpty, let nation = try args.string("nation"), !context.db.staff.contains(where: Self.staffNation(nation, visibility).matches) {
+            throw Self.unknownNation(nation, who: "member of staff")
+        }
         let reputation = catalogue.first { $0.name == "World rep." }
         let ordered: [Staff]
         if sort != nil || filter.rankArea >= 0 {
@@ -227,5 +233,29 @@ extension Toolbox {
         return .object([("found", .int(found.count)), ("shown", .int(min(limit, found.count))), ("order", .string(order)),
                         ("wages", .string(Units.wageSuffix))]
                        + Output.rows(Array(ordered.prefix(limit)), columns))
+    }
+
+    /// search_staff's nation test on its own: any nation whose name contains the text, ignoring case, or =Name for exactly.
+    static func staffNation(_ nation: String, _ visibility: Visibility) -> StaffCriteria {
+        var filter = StaffFilter(showHidden: visibility.showHidden, showAbility: visibility.showsAbility)
+        filter.reset()
+        filter.job = "Any job"
+        filter.nation = nation
+        return filter.criteria()
+    }
+
+    /// search_players' nation test on its own, for players on both sides of FM's men's and women's football.
+    static func playerNation(_ nation: String, _ visibility: Visibility) -> PlayerCriteria {
+        var filter = PlayerFilter(showHidden: visibility.showHidden, showAbility: visibility.showsAbility)
+        filter.reset()
+        filter.nation = nation
+        return filter.criteria()
+    }
+
+    /// A nation nobody of this kind has, `who` being "player" or "member of staff", most likely named in another language
+    /// than the game's.
+    static func unknownNation(_ nation: String, who: String) -> ToolError {
+        ToolError("No \(who) in this save has a nationality matching \(nation). FM names nations in the game's language: "
+            + "Norge, not Norway, in a Norwegian game. A Nation column shows how.")
     }
 }

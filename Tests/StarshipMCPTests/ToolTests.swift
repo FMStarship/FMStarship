@@ -154,6 +154,21 @@ final class ToolTests: XCTestCase {
         XCTAssertNil(staff["note"])
     }
 
+    /// With Hidden attributes on and off: nationality isn't hidden.
+    func testStaffGivesEachOnesNationality() throws {
+        for hidden in [true, false] {
+            let harness = Harness(hidden: hidden)
+            harness.source.database.staff.first { $0.uid == 501 }?.nation = "Freedonia"
+            let staff = try harness.answer("staff")
+            XCTAssertEqual(staff.columnNames.contains("CA"), hidden, "Hidden attributes is \(hidden ? "on" : "off")")
+            let byUID = Dictionary(uniqueKeysWithValues: staff.rowsByName.map { ($0["uid"]?.int ?? 0, $0) })
+            XCTAssertEqual(byUID[501]?["Nation"], "Freedonia")
+            XCTAssertEqual(byUID[500]?["Nation"], "Mockovia")
+            let rivals = try harness.answer("staff", ["club": .string(World.rivals)])
+            XCTAssertEqual(rivals.rowsByName.first?["Nation"], "Mockovia", "any club's")
+        }
+    }
+
     /// An AI club whose read has only its key people, as Leverkusen's had in a league FM ran in the background, isn't given
     /// as its whole staff. A human manager's club is never told this.
     func testAClubWithOnlyKeyStaffSaysTheRestIsntKnown() throws {
@@ -443,6 +458,22 @@ final class ToolTests: XCTestCase {
             XCTAssertEqual(found.rowsByName.first?["Club nation"], "Mockovia", tool)
         }
         XCTAssertFalse(try harness.answer("search_players").columnNames.contains("League"))
+    }
+
+    /// A nation no player in the save has, as Norway in a Norwegian game, where FM says Norge, is refused, not answered as
+    /// nobody found. Only an empty search is checked, and a nation a player has still gives an empty list there.
+    func testSearchPlayersRefusesANationNobodyHas() throws {
+        let harness = Harness()
+        // Only a member of staff is Freedonian: no player.
+        harness.source.database.staff.first { $0.uid == 501 }?.nation = "Freedonia"
+        for nation in ["Norway", "=Mock", "Freedonia"] {
+            XCTAssertEqual(try harness.refusal("search_players", ["nation": .string(nation)]),
+                           "No player in this save has a nationality matching \(nation). FM names nations in the game's language: "
+                            + "Norge, not Norway, in a Norwegian game. A Nation column shows how.")
+        }
+        XCTAssertEqual(try harness.answer("search_staff", ["nation": "Freedonia"])["found"], 1)
+        XCTAssertGreaterThan(try harness.answer("search_players", ["nation": "mock"])["found"]?.int ?? 0, 0)
+        XCTAssertEqual(try harness.answer("search_players", ["nation": "Mock", "age_max": 10])["found"], 0)
     }
 
     func testNamesAreClearWhereFMsNamesClash() throws {
