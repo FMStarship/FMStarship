@@ -199,6 +199,11 @@ public struct MoneyUnits: Equatable {
         return symbol + number + (suffix ? " " + wageSuffix : "")
     }
 
+    /// A club's transfer budget or wage room. Nothing left, which the reader keeps a club over its wage budget at, reads
+    /// as None, as `moneyText` and `wageText` give nothing for 0.
+    public func budgetText(_ amount: Int64) -> String { amount > 0 ? moneyText(Double(amount)) : "None" }
+    public func wageRoomText(_ pounds: Int) -> String { pounds > 0 ? wageText(pounds, suffix: true) : "None" }
+
     public var wageSuffix: String {
         switch wagePeriod {
         case .week: return "p/w"

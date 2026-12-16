@@ -62,8 +62,8 @@ public struct ClubDashboard {
 
         var facts: [Fact] = []
         if let budget = session.budget {
-            facts.append(Fact(label: "Transfer budget", value: units.moneyText(Double(budget.transfer))))
-            facts.append(Fact(label: "Wage room", value: units.wageText(budget.wageRoom, suffix: true)))
+            facts.append(Fact(label: "Transfer budget", value: units.budgetText(budget.transfer)))
+            facts.append(Fact(label: "Wage room", value: units.wageRoomText(budget.wageRoom)))
         }
         if !firstTeam.isEmpty {
             facts.append(Fact(label: "First team", value: "\(firstTeam.count) players"))

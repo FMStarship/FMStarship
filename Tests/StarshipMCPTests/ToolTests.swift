@@ -635,6 +635,24 @@ final class ToolTests: XCTestCase {
         XCTAssertTrue(try harness.refusal("club_overview", ["club": .string(World.rivals)]).contains("human manager"))
     }
 
+    /// A club over its wage budget has no wage room, which the reader keeps at 0. It reads as none, not as a blank.
+    func testNoWageRoomOrTransferBudgetLeftSaysSo() throws {
+        let harness = Harness()
+        harness.source.database.budgets = [1: (transfer: 0, wageRoom: 0)]
+        harness.source.current = false
+
+        let club = try XCTUnwrap(try harness.answer("game_status")["clubs"]?.array?.first)
+        XCTAssertEqual(club["transfer_budget"], "none")
+        XCTAssertEqual(club["wage_room"], "none")
+        let facts = try harness.answer("club_overview")["facts"]
+        XCTAssertEqual(facts?["Transfer budget"], "None")
+        XCTAssertEqual(facts?["Wage room"], "None")
+        let squad = try XCTUnwrap(try harness.answer("squad_overview")["headline"]?.string)
+        XCTAssertTrue(squad.hasSuffix(" Nothing to spend, no wage room."), squad)
+        let staff = try XCTUnwrap(try harness.answer("staff_overview")["headline"]?.string)
+        XCTAssertTrue(staff.hasSuffix(" Wage room: none."), staff)
+    }
+
     func testSquadOverviewFollowsTheTactic() throws {
         let harness = Harness()
         let overview = try harness.answer("squad_overview")
