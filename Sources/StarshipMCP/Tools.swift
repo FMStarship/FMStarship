@@ -98,6 +98,30 @@ extension Toolbox {
                           Parameter(name: "squad", type: "string",
                                     description: "\"First team\", \"Reserves\", \"U21\", \"U19\", \"On loan\", ... or \"all\". First team if left out.")],
              run: { $0.squad }),
+        Tool(name: "player_stats", title: "Player stats",
+             description: "Players' performance stats this season from FM's own player stats, one compact row per player with uid, "
+                + "name, position and minutes: headers, passes, progressive and key passes, clear cut chances created, tackles, "
+                + "interceptions, dribbles, shots, distance covered, possession lost and won, expected assists, clearances, blocks "
+                + "and fouls. Per 90 minutes or totals, in all competitions together or in the league, cup or continental "
+                + "competitions apart, for one squad of a club or every club in that club's league. sort is the ranking. The "
+                + "answer's note says what per 90 means and what's left out.",
+             parameters: [ownOrAnyClub,
+                          Parameter(name: "squad", type: "string",
+                                    description: "\"First team\", \"Reserves\", \"U19\", \"On loan\", ... or \"all\". First team if left out."),
+                          Parameter(name: "whole_league", type: "boolean",
+                                    description: "Every club whose first team plays in the club's league, instead of the club alone, so the "
+                                        + "ranking is the league's. At most \(Toolbox.rankingCap) players."),
+                          Parameter(name: "competition", type: "string",
+                                    description: "all (FM's club total) if left out.", choices: Toolbox.statCompetitions.map(\.name)),
+                          Parameter(name: "per_90", type: "boolean", description: "Per 90 minutes, or false for totals. true if left out."),
+                          Parameter(name: "stats", type: "array",
+                                    description: "The stats to give, by these names. All of them if left out.",
+                                    items: ["type": "string", "enum": .array(PlayerStat.allCases.map { .string($0.name) })]),
+                          Parameter(name: "minutes_min", type: "integer", description: "Only players with at least these minutes in the competition."),
+                          Parameter(name: "sort", type: "string",
+                                    description: "Minutes, Name or a stat's name; the figure shown, per 90 or total. Minutes if left out."),
+                          descending, limit],
+             run: { $0.playerStats }),
         Tool(name: "staff", title: "Staff",
              description: "A club's staff, one compact row each with uid, job and their best coaching areas. For a club no human "
                 + "runs whose read has no coaching or medical staff, a note says the rest of its staff isn't known.",
@@ -105,7 +129,8 @@ extension Toolbox {
              run: { $0.staff }),
         Tool(name: "person", title: "Person",
              description: "One player or member of staff in full, by uid: attributes, positions, roles, season stats in total and "
-                + "by competition (league, cup, continental), form, his recent matches (friendlies too, unless competitive is set) with competition, opponent, minutes, rating, "
+                + "by competition (league, cup, continental), his performance stats in total and per 90 in all competitions and "
+                + "each he's played in (as player_stats, whose note explains them), form, his recent matches (friendlies too, unless competitive is set) with competition, opponent, minutes, rating, "
                 + "goals and assists, or why he didn't play (unused substitute, not in the matchday squad, suspended, injured), his match load over the last 14 days, injury, condition, sharpness, morale, playing time, each suspension, his yellow cards toward a ban under each rule set, home-grown status, contract, "
                 + "wage, value, release clauses, his clauses for goals in the season with his league goals this season and whether "
                 + "they've reached each, personality and media handling, and whether they'd join the user's club.",

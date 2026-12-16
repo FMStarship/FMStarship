@@ -429,6 +429,70 @@ case "season":
     for p in mine.prefix(2000) { if let s = engine.seasonStats(player: p, season: 5), s.apps > 0 { got += 1 } }
     print(String(format: "%d of first 2000 have stats, %.2fs, last failure %@", got, Date().timeIntervalSince(started), engine.lastFailure ?? "none"))
 
+case "playerstats":
+    // player_stats' figures for one club's first team in each scope, with the checks that showed its ids on 27.2.0: FM's
+    // per-90 figure is the total × 90 / minutes (FM gives no distance per 90 under 90 minutes) and each percentage is the
+    // stat over its attempts. An id that moved to a stat nobody has reads 0, so a per-90 dropped beside a total, a stat at 0
+    // for every player with minutes and a percentage missing despite attempts count as wrong too. After a patch, a check
+    // that fails means an id moved.
+    guard args.count > 2 else { print("usage: fmprobe playerstats CLUB [NAME...]"); exit(2) }
+    let (db, engine) = try GameReader.connect { _ in }
+    guard let engine else { print("no engine"); exit(1) }
+    let players = db.players.filter { $0.clubFull == args[2] && $0.squad == "First team" && $0.loanClub.isEmpty }
+    let named = Set(args.dropFirst(3))
+    let made: [PlayerStat: PlayerStat] = [.headersWonPercent: .headersWon, .passCompletion: .passesCompleted,
+                                          .tackleCompletion: .tacklesCompleted, .shotsOnTargetPercent: .shotsOnTarget]
+    var checks = 0, wrong: [String] = []
+    // Each stat's largest total over every player with minutes in any scope.
+    var largest: [PlayerStat: Double] = [:]
+    let started = Date()
+    for (scope, label) in [(RulesEngine.clubTotal, "all"), (RulesEngine.league, "league"), (RulesEngine.cup, "cup"), (RulesEngine.continental, "continental")] {
+        for p in players {
+            guard let line = engine.playerStats(player: p, season: scope, stats: PlayerStat.allCases) else {
+                print(label, p.name, "not available:", engine.lastFailure ?? "?"); continue
+            }
+            for stat in PlayerStat.allCases where line.minutes > 0 {
+                if let total = line.totals[stat] { largest[stat] = max(largest[stat] ?? 0, total) }
+            }
+            for stat in PlayerStat.allCases where !stat.isPercentage && line.minutes > 0 {
+                // None for a goalkeeper's outfield-only stats.
+                guard let total = line.totals[stat] else { continue }
+                checks += 1
+                guard let per90 = line.per90[stat] else {
+                    if stat != .distance || line.minutes >= 90 { wrong.append("\(label) \(p.name) \(stat.name) \(total) with no per 90") }
+                    continue
+                }
+                if abs(per90 - total * 90 / Double(line.minutes)) > 0.01 { wrong.append("\(label) \(p.name) \(stat.name) \(total) \(per90)") }
+            }
+            for (percent, stat) in made {
+                guard let attempts = percent.attempts, let tries = line.totals[attempts], tries > 0 else { continue }
+                checks += 1
+                guard let value = line.totals[percent], let count = line.totals[stat] else {
+                    wrong.append("\(label) \(p.name) \(percent.name) missing with \(tries) attempts")
+                    continue
+                }
+                if abs(value - count / tries * 100) > 0.01 { wrong.append("\(label) \(p.name) \(percent.name) \(value) vs \(count)/\(tries)") }
+            }
+            guard named.isEmpty ? line.minutes > 0 : named.contains(p.name) else { continue }
+            let shown = PlayerStat.allCases.map { stat -> String in
+                let total = line.totals[stat].map { String(format: "%.2f", $0) } ?? "-"
+                let per90 = line.per90[stat].map { String(format: "%.2f", $0) } ?? "-"
+                return "\(stat.name) \(total)/\(per90)"
+            }
+            print(label, p.name, "min", line.minutes, shown.joined(separator: "; "))
+        }
+    }
+    if largest.isEmpty {
+        print("nobody has minutes, so no stat can be checked")
+    } else {
+        for stat in PlayerStat.allCases {
+            checks += 1
+            if (largest[stat] ?? 0) == 0 { wrong.append("\(stat.name) is 0 for every player with minutes") }
+        }
+    }
+    print(String(format: "%d players, %d checks, %d wrong, %.3fs", players.count, checks, wrong.count, Date().timeIntervalSince(started)))
+    wrong.prefix(20).forEach { print("  ", $0) }
+
 case "jobprefs":
     let db = try GameReader(game: game) { _ in }.readAll()
     var hits: [Int: Int] = [:]

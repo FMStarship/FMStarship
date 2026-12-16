@@ -14,7 +14,7 @@ extension Toolbox {
     static let staffListColumns = ["Name", "Job", "Age", "Club", "Nation", "CA", "PA", "Wage", "Contract end"]
 
     /// A club by the name it goes by in FM, any club, or the user's own.
-    private func clubName(_ named: String?, _ context: CallContext) throws -> (name: String, squads: OpenSquad) {
+    func clubName(_ named: String?, _ context: CallContext) throws -> (name: String, squads: OpenSquad) {
         let own = try? context.ownClub(nil)
         let session = context.session(for: own ?? ChosenClub())
         let catalogue = OpenSquad(session: session)
@@ -303,6 +303,10 @@ extension Toolbox {
             if let split = Self.seasonByCompetition(player, context.read.engine, history: history) {
                 let at = pairs.firstIndex { $0.0 == "Season stats" }.map { $0 + 1 } ?? pairs.count
                 pairs.insert(("Season stats by competition", split), at: at)
+            }
+            if let performance = Self.performanceStats(player, context.read.engine) {
+                let after = pairs.firstIndex { $0.0 == "Season stats by competition" } ?? pairs.firstIndex { $0.0 == "Season stats" }
+                pairs.insert(("Performance stats", performance), at: after.map { $0 + 1 } ?? pairs.count)
             }
             context.read.states?.refresh(player)
             if let state = Self.stateGroup(player, context.db, context.read.engine, context.read.states, context.read.bookings) {

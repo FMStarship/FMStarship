@@ -351,6 +351,24 @@ public final class RulesEngine: GameRulesEngine {
         return try sandbox.call(statsContainerFunction, [UInt64(bitPattern: manager), holder, 1]) { a64_get_x($0, 0) }
     }
 
+    /// Each `PlayerStat`'s id in FM's stat function, as FM27 numbers them, so `statID` doesn't shift them: its total, its
+    /// per-90 figure where FM's player stats show one, and what to multiply the total by (FM keeps expected assists in
+    /// hundredths). The ids are the ones FM's own player stats ask for under each stat's name. They show no per-90 figure of
+    /// tackles attempted or the fouls, so those are worked out from the total. Checked on 27.2.0, 14 Dec 2026: each per-90
+    /// figure was the total × 90 / minutes, except that FM leaves distance at 0 under 90 minutes, and each percentage the
+    /// stat over its attempts, for all 1,220 players with minutes of the 2,330 in Spain's top men's and women's leagues; and
+    /// shots, shots on target, fouls, goals and minutes matched Barcelona's players' match records.
+    static let playerStatIDs: [PlayerStat: (total: UInt64, per90: UInt64?, scale: Double)] = [
+        .headersAttempted: (8, 100, 1), .headersWon: (9, 101, 1), .headersWonPercent: (124, nil, 1),
+        .passesAttempted: (4, 96, 1), .passesCompleted: (5, 97, 1), .passCompletion: (122, nil, 1),
+        .progressivePasses: (50, 148, 1), .keyPasses: (27, 111, 1), .clearCutChances: (31, 110, 1),
+        .tacklesAttempted: (6, nil, 1), .tacklesCompleted: (7, 99, 1), .tackleCompletion: (123, nil, 1),
+        .interceptions: (30, 112, 1), .dribbles: (10, 102, 1), .shots: (13, 103, 1), .shotsOnTarget: (14, 104, 1),
+        .shotsOnTargetPercent: (121, nil, 1), .distance: (23, 113, 1), .possessionLost: (34, 116, 1), .possessionWon: (35, 117, 1),
+        .expectedAssists: (37, 119, 0.01), .clearances: (38, 139, 1), .blocks: (32, 114, 1), .foulsMade: (11, nil, 1),
+        .foulsAgainst: (12, nil, 1),
+    ]
+
     /// FM27 inserted eight new stats at 60, so everything from there up moved.
     private static func statID(_ id: Int) -> UInt64 { UInt64(id >= 60 ? id + 8 : id) }
 
@@ -363,10 +381,15 @@ public final class RulesEngine: GameRulesEngine {
     static func wholeStat(_ value: Double) -> Int? { Int(exactly: value.rounded(.towardZero)) }
 
     private func stat(_ container: UInt64, _ id: Int, scope: Int) throws -> Double {
-        let value: Double = try sandbox.call(statFunction, [container, RulesEngine.statID(id), UInt64(scope), 0], prepare: { cpu in
+        try stat(container, fm27: RulesEngine.statID(id), scope: scope)
+    }
+
+    /// A stat by FM27's own id.
+    private func stat(_ container: UInt64, fm27 id: UInt64, scope: Int) throws -> Double {
+        let value: Double = try sandbox.call(statFunction, [container, id, UInt64(scope), 0], prepare: { cpu in
             a64_set_v_low(cpu, 0, Mac27.statFallback.bitPattern)
         }, result: { Double(bitPattern: a64_get_v_low($0, 0)) })
-        guard RulesEngine.wholeStat(value) != nil else { throw BadStat(id: id, value: value) }
+        guard RulesEngine.wholeStat(value) != nil else { throw BadStat(id: Int(truncatingIfNeeded: id), value: value) }
         return value
     }
 
@@ -405,6 +428,41 @@ public final class RulesEngine: GameRulesEngine {
             failureLock.unlock()
             return nil
         }
+    }
+
+    /// Asked only for these stats, so a list costs a few calls a player: about 2 µs each, 0.24 s for 2,330 players with 47
+    /// stats each on 27.2.0.
+    public func playerStats(player: Player, season scope: Int, stats: [PlayerStat]) -> PlayerStatLine? {
+        do {
+            let container = try statsContainer(player)
+            guard container != 0 else {
+                failureLock.lock()
+                failure = "\(player.name) has no stats container"
+                failureLock.unlock()
+                return nil
+            }
+            return try RulesEngine.playerStatLine(player: player, stats: stats) { try stat(container, fm27: $0, scope: scope) }
+        } catch {
+            failureLock.lock()
+            failure = "\(error)"
+            failureLock.unlock()
+            return nil
+        }
+    }
+
+    /// A player's line from FM's stats in one scope: `stat` gives a stat by FM27's own id. His minutes, then each stat's
+    /// total and FM's per-90 figure by `playerStatIDs`, and whether he's a goalkeeper from his rating there.
+    static func playerStatLine(player: Player, stats: [PlayerStat], stat: (UInt64) throws -> Double) throws -> PlayerStatLine {
+        let minutesID = statID(74)
+        let found = try stat(minutesID)
+        guard let minutes = wholeStat(found) else { throw BadStat(id: Int(truncatingIfNeeded: minutesID), value: found) }
+        return try PlayerStatLine.read(minutes: minutes, goalkeeper: PlayerStat.goalkeeper(player), stats: stats, total: { wanted in
+            guard let ids = playerStatIDs[wanted] else { throw BadStat(id: -1, value: 0) }
+            return try stat(ids.total) * ids.scale
+        }, per90: { wanted in
+            guard let id = playerStatIDs[wanted]?.per90 else { return nil }
+            return try stat(id)
+        })
     }
 
     /// One of the game's staff tables: a row of totals, plus one row per team at the club.
