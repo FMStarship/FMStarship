@@ -48,7 +48,7 @@ to run, come from FM Moleman, whose emulator runs x86-64.
 
 - A Mac with Apple Silicon, on macOS 14 or later
 - The Steam version of Football Manager 27. Other stores aren't supported.
-- FM27 build 27.2.0.2531741 (9 December's update) for everything to work. When SI patches the game, features that run FM's own
+- FM27 build 27.2.1.2536568 (15 December's update) for everything to work. When SI patches the game, features that run FM's own
   code switch off until FM Starship catches up. They switch off rather than show wrong numbers, and Help > Compatibility shows
   what's working on your build.
 
@@ -124,11 +124,11 @@ launcher, as Remove does, so Steam still starts FM; `--uninstall-all` removes th
 
 ### What to know
 
-- **It's a preview.** It has only been tried on FM27 27.2.0.2531741 (9 December's update) and on the 27.1.1, 27.1.0, 27.0.1 and
-  Launch Preview builds before it, with FM in full screen. It finds FM's interface by the names of FM's classes, methods and
-  elements, which an FM patch can change, so it only starts on the builds of FM it has been checked on. **After an FM patch**, FM
-  starts as normal without the tab, and the app tells you once. The tab comes back with the FM Starship update that lists the new
-  build. Clear the launch option to play without it altogether.
+- **It's a preview.** It has only been tried on FM27 27.2.1.2536568 (15 December's update) and on the 27.2.0, 27.1.1, 27.1.0,
+  27.0.1 and Launch Preview builds before it, with FM in full screen. It finds FM's interface by the names of FM's classes, methods
+  and elements, which an FM patch can change, so it only starts on the builds of FM it has been checked on. **After an FM patch**,
+  FM starts as normal without the tab, and the app tells you once. The tab comes back with the FM Starship update that lists the
+  new build. Clear the launch option to play without it altogether.
 - **It runs inside FM**, so if the plugin crashes, FM closes with it. Save your career before you try something new. If FM closes
   twice in a row before the tab has settled in, FM starts without it until the next FM Starship update, and the app tells you why.
   Add FM Starship to FM lets it try again sooner.

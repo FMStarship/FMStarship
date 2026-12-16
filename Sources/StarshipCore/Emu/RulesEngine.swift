@@ -7,7 +7,7 @@ public final class RulesEngine: GameRulesEngine {
     /// Only valid for one build of game_plugin: the engine refuses to start on any other. fmprobe takes its
     /// addresses from here too, so a patch only changes them here.
     package enum Mac27 {
-        package static let fingerprint = "94107e9d864c5e53"
+        package static let fingerprint = "30a8dd4ecb674222"
         package static let interestManagerGlobal: Int64 = 0x580efa8
         package static let statusFunction: Int64 = 0xd86660
         package static let interestSlot = 30
@@ -27,24 +27,24 @@ public final class RulesEngine: GameRulesEngine {
         package static let roleInPossession: Int64 = 0x152678c
         package static let roleOutOfPossession: Int64 = 0x153a668
         package static let roleBand: Int64 = 0x1526f84
-        package static let roleListInPossession: Int64 = 0x4ab4980
-        package static let roleListOutOfPossession: Int64 = 0x4ab6858
-        package static let preferredJob: Int64 = 0x4a9d3b4
+        package static let roleListInPossession: Int64 = 0x4ab4898
+        package static let roleListOutOfPossession: Int64 = 0x4ab6770
+        package static let preferredJob: Int64 = 0x4a9d2cc
         package static let staffNumbersGlobal: Int64 = 0x580ee20
         package static let staffAllowedSlot = 8
         package static let staffCurrentSlot = 7
         package static let staffModeFlags: Int64 = 0x5810c40
         package static let injuryInfo: Int64 = 0x15881d0
-        package static let bagSet: Int64 = 0x4489cd8
-        package static let bagClear: Int64 = 0x4489f68
+        package static let bagSet: Int64 = 0x4489ce0
+        package static let bagClear: Int64 = 0x4489f70
         package static let injuryDaysKey: UInt64 = 0x5050_4d69  // "PPMi" in the bag FM fills for its injury text
-        package static let shapeName: Int64 = 0x4b0d1f0
+        package static let shapeName: Int64 = 0x4b0d108
         package static let conditionSlot = 0x450 / 8
         package static let sharpnessSlot = 0x458 / 8
         package static let trainedAtClub: Int64 = 0xd3fc98
         package static let trainedInNation: Int64 = 0xd3d8cc
         package static let disciplineGlobal: Int64 = 0x5811ad8
-        package static let countUntilNextBan: Int64 = 0x3d374c8
+        package static let countUntilNextBan: Int64 = 0x3d374d0
         package static let squadRuleValue: Int64 = 0x152b0ac
         /// FM's table of squad-rule types: {name, value} pairs, ending at the value 65535.
         package static let squadRuleNames: Int64 = 0x57b2110
