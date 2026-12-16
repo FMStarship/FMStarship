@@ -32,6 +32,8 @@ final class OverviewState: ObservableObject {
 
     func refresh() {
         guard let session = model.session else { return }
+        // Another read's report isn't this one's, even when this one gives none, as when the tactic wasn't found.
+        if shownFor != model.analysisVersion { job.clear() }
         shownFor = model.analysisVersion
         finder.cancel()
         hires = [:]
@@ -92,16 +94,18 @@ struct OverviewScreen<Map: View>: View {
     @ObservedObject private var job: BackgroundJob<any OverviewReport>
     @ObservedObject private var finder: BackgroundJob<Bool>
     private let unavailable: String
+    private let unavailableDetail: String
     private let placeWidth: CGFloat
     private let mapWidth: CGFloat
     private let map: (any OverviewReport) -> Map
 
-    init(state: OverviewState, unavailable: String, placeWidth: CGFloat, mapWidth: CGFloat,
-         @ViewBuilder map: @escaping (any OverviewReport) -> Map) {
+    init(state: OverviewState, unavailable: String, unavailableDetail: String = "Press Load Save with Football Manager running.",
+         placeWidth: CGFloat, mapWidth: CGFloat, @ViewBuilder map: @escaping (any OverviewReport) -> Map) {
         self.state = state
         job = state.job
         finder = state.finder
         self.unavailable = unavailable
+        self.unavailableDetail = unavailableDetail
         self.placeWidth = placeWidth
         self.mapWidth = mapWidth
         self.map = map
@@ -131,7 +135,7 @@ struct OverviewScreen<Map: View>: View {
                     Spacer(minLength: 0)
                 }
             } else {
-                ContentUnavailableView(unavailable, systemImage: "sportscourt", description: Text("Press Load Save with Football Manager running."))
+                ContentUnavailableView(unavailable, systemImage: "sportscourt", description: Text(unavailableDetail))
             }
         }
         .padding(Metric.gutter)
@@ -428,11 +432,60 @@ private struct StaffMap: View {
 
 // MARK: Squad
 
+/// Why a screen that starts from the user's tactic in FM, the squad overview or the best eleven, has nothing to show. A read
+/// of the live game can miss the tactic when everything else is there, so it doesn't then ask for the live game.
+enum TacticScreenMissing: Equatable {
+    /// No live game with FM's rules on, as with a snapshot, once FM has closed, or before Load Save.
+    case liveGame
+    /// The live game was read, with FM's rules on, but not the club's tactic.
+    case tactic
+    /// The live game and the tactic are there, but the screen wasn't worked out, as when it was stopped first.
+    case notWorkedOut
+
+    static func of(_ session: AnalysisSession?) -> TacticScreenMissing {
+        guard let session, RoleBook(session) != nil else { return .liveGame }
+        return session.db.tactics[session.club.team] == nil ? .tactic : .notWorkedOut
+    }
+
+    /// `screen` is the screen's name at the start of a sentence, such as "The squad overview".
+    func title(_ screen: String) -> String {
+        switch self {
+        case .liveGame: return "\(screen) needs the live game"
+        case .tactic: return "FM Starship couldn't find your tactic"
+        case .notWorkedOut: return "\(screen) wasn't worked out"
+        }
+    }
+
+    func detail(_ screen: String) -> String {
+        switch self {
+        case .liveGame: return "Press Load Save with Football Manager running."
+        case .tactic: return "\(screen) starts from your tactic in FM, and this read of your save didn't find it. Press Load Save to read it again. "
+            + Self.keepsHappening
+        case .notWorkedOut: return "Press Load Save to work it out."
+        }
+    }
+
+    /// The Dashboard's line, under Your team.
+    var line: String {
+        switch self {
+        case .liveGame: return "Needs the live game. Start FM from here and press Load Save."
+        case .tactic: return "FM Starship couldn't find your tactic in this read of your save. Press Load Save to read it again. "
+            + Self.keepsHappening
+        case .notWorkedOut: return "Not worked out. Press Load Save to work it out."
+        }
+    }
+
+    private static let keepsHappening = "If it keeps happening, see Help > Compatibility."
+}
+
 struct SquadOverviewScreen: View {
+    @EnvironmentObject private var model: AppModel
     let state: OverviewState
 
     var body: some View {
-        OverviewScreen(state: state, unavailable: "The squad overview needs the live game", placeWidth: 58, mapWidth: 404) { report in
+        let missing = TacticScreenMissing.of(model.session)
+        OverviewScreen(state: state, unavailable: missing.title("The squad overview"), unavailableDetail: missing.detail("The squad overview"),
+                       placeWidth: 58, mapWidth: 404) { report in
             if let overview = report as? SquadOverview {
                 Panel(title: "Your eleven", note: "Coloured by how each place stands against the league. Click a name for the profile.") {
                     DepthBoard(places: overview.places).padding(.horizontal, 10).padding(.bottom, 10)

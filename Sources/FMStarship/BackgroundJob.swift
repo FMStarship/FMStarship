@@ -68,6 +68,11 @@ final class BackgroundJob<Output>: ObservableObject {
         running = false
         progress = ""
     }
+
+    /// Forgets the last output, as when what it was worked out from has gone.
+    func clear() {
+        output = nil
+    }
 }
 
 /// The screens that come down to one `AnalysisTable`.
