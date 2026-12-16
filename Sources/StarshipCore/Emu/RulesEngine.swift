@@ -39,6 +39,22 @@ public final class RulesEngine: GameRulesEngine {
         package static let bagClear: Int64 = 0x4489f70
         package static let injuryDaysKey: UInt64 = 0x5050_4d69  // "PPMi" in the bag FM fills for its injury text
         package static let shapeName: Int64 = 0x4b0d108
+        /// What `PreferenceReader` needs to read FM's preference `display_non_player_attributes_as_numbers` (27.2.0 on)
+        /// as FM's getter for it does, with no call into FM. The global holding FM's preferences object, the preference's
+        /// key, the category the getter asks in, the global holding FM's preference scope, the global holding FM's class
+        /// for yes/no values, and the vtable of the store that reads FM's preferences folder when the value isn't in
+        /// memory. The getter's own default is no, which is words.
+        package static let preferencesGlobal: Int64 = 0x57e09a0
+        package static let staffAttributesKey: Int64 = 0x5810db0
+        package static let preferenceCategory: Int64 = 0x58125c8
+        package static let preferenceScope: Int64 = 0x57e11c0
+        package static let preferenceBool: Int64 = 0x5876080
+        package static let preferenceStore: Int64 = 0x57d31b8
+        /// FM's word for a non-player attribute, (value, woman). It isn't run: `StaffAttributeText` reads its bands and
+        /// the texts it asks FM's string lookup for from its code, and the texts come from FM's language file.
+        package static let staffAttributeWord: Int64 = 0xcd7f54
+        /// The global holding FM's string lookup, whose table knows the game's language. See `MacLayout.Translations`.
+        package static let translationsGlobal: Int64 = 0x57e0c30
         package static let conditionSlot = 0x450 / 8
         package static let sharpnessSlot = 0x458 / 8
         package static let trainedAtClub: Int64 = 0xd3fc98
@@ -531,6 +547,69 @@ public final class RulesEngine: GameRulesEngine {
             a64_read_bytes(cpu, text &+ 4, &bytes, bytes.count)
             return String(decoding: bytes, as: UTF8.self)
         } ?? nil
+    }
+
+    /// Whether FM shows staff attributes as numbers, by its preference as FM keeps it in memory. Nil when it can't be read.
+    public var staffAttributesAsNumbers: Bool? { recording { try readStaffAttributesAsNumbers().get() } }
+
+    /// How FM shows staff attributes: its setting, and when that's words, FM's word for each value, for men and women.
+    /// `knowsWomen` as `StaffAttributeStyle.decide` takes it. `failure` is why the setting or the words weren't read,
+    /// for the log.
+    public func staffAttributeStyle(knowsWomen: Bool) -> (style: StaffAttributeStyle, failure: String?) {
+        StaffAttributeText.style(knowsWomen: knowsWomen, asNumbers: readStaffAttributesAsNumbers, words: staffAttributeWords,
+                                 failed: record)
+    }
+
+    private func readStaffAttributesAsNumbers() -> Result<Bool, PreferenceReader.NotRead> {
+        let base = game.pluginBase
+        return PreferenceReader.yesNo(in: game, .init(preferences: base + Mac27.preferencesGlobal, key: base + Mac27.staffAttributesKey,
+                                                      category: base + Mac27.preferenceCategory, scope: base + Mac27.preferenceScope,
+                                                      bool: base + Mac27.preferenceBool, store: base + Mac27.preferenceStore),
+                                      otherwise: false)
+    }
+
+    /// The game's language as FM's string lookup holds it: the name of its table in FM's language file, as FM's
+    /// preference for the language names it too.
+    public func gameLanguage() -> Result<String, LanguageFile.NotRead> {
+        typealias T = MacLayout.Translations
+        let table = game.readPointer(game.readPointer(game.pluginBase + Mac27.translationsGlobal) &+ Int64(T.table))
+        guard table != 0 else { return .failure(LanguageFile.NotRead("the game's language couldn't be read")) }
+        var platform: UInt32 = 0
+        let read = game.read(table &+ Int64(T.platform), into: &platform, count: 4)
+        return StaffAttributeText.language(name: PreferenceReader.text(game, game.readPointer(game.readPointer(table &+ Int64(T.language)))),
+                                           platform: read ? platform : nil)
+    }
+
+    /// FM's language file, in FM's bundle next to the code FM runs.
+    public var languageArchive: String? { StaffAttributeText.archive(pluginPath: game.pluginPath) }
+
+    /// FM's word for each value from 1 to 20, for men and women, as `StaffAttributeText.words` finds them in FM's
+    /// language file. A failure says which part wasn't read.
+    public func staffAttributeWords() -> Result<(men: [String], women: [String]), LanguageFile.NotRead> {
+        guard let code = game.read(game.pluginBase + Mac27.staffAttributeWord, count: 0x200) else {
+            return .failure(LanguageFile.NotRead("FM's function for the word couldn't be read"))
+        }
+        let language: String
+        switch gameLanguage() {
+        case .success(let name): language = name
+        case .failure(let error): return .failure(error)
+        }
+        guard let archive = languageArchive else { return .failure(LanguageFile.NotRead("FM's language file couldn't be found")) }
+        return StaffAttributeText.words(code: code, language: language, archive: archive,
+                                        userFolder: PreferenceReader.allowedFolder + "Football Manager 27/")
+    }
+
+    private func recording<T>(_ body: () throws -> T?) -> T? {
+        do { return try body() } catch {
+            record(error)
+            return nil
+        }
+    }
+
+    private func record(_ error: Error) {
+        failureLock.lock()
+        failure = "\(error)"
+        failureLock.unlock()
     }
 
     /// The last five ratings, oldest first. Plain data, so this needs no emulation.

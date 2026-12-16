@@ -14,10 +14,12 @@ public struct CompareReport {
         case text(String)
         case int(Int)
         case double(Double)
+        /// A staff attribute shown as FM's word, which compares by its number.
+        case word(Int, String)
 
         fileprivate var number: Double? {
             switch self {
-            case let .int(value): return Double(value)
+            case let .int(value), let .word(value, _): return Double(value)
             case let .double(value): return value
             default: return nil
             }
@@ -86,6 +88,7 @@ public struct CompareReport {
         case .none: return ""
         case let .text(text): return text
         case let .int(number): return "\(number)"
+        case let .word(_, word): return word
         case let .double(number):
             if stars || (session.display.reveal == .stars && label.hasSuffix("ability")) {
                 return NetFormat.fixed(number, min: 1, max: 1) + "★"
@@ -152,8 +155,12 @@ public struct CompareReport {
         }
         func staffGroup(_ label: String, _ names: [String]) {
             section(label)
+            let style = session.db.staffAttributes
             for name in names {
-                number(name.replacingOccurrences(of: "Coaching ", with: ""), eachStaff { .int($0.a(name)) })
+                number(name.replacingOccurrences(of: "Coaching ", with: ""), eachStaff { staff in
+                    guard case .words = style, StaffAttributeStyle.worded(name) else { return .int(staff.a(name)) }
+                    return .word(staff.a(name), style.text(staff, name))
+                })
             }
         }
 

@@ -75,8 +75,8 @@ extension Toolbox {
         Tool(name: "game_status", title: "Game status",
              description: "Whether FM is running with FM Starship, the game date, the clubs human managers run with their budgets, "
                 + "which club the other tools use and its next fixture, whether Hidden attributes and Ability are on, whether "
-                + "condition, sharpness, morale, playing time, suspensions, bookings toward a ban, home-grown status and squad rules can be read, the units money is "
-                + "in, and how old the read is. Call first. refresh reads the save again.",
+                + "condition, sharpness, morale, playing time, suspensions, bookings toward a ban, home-grown status and squad rules can be read, whether staff attributes are FM's words or numbers, as FM is set to "
+                + "show them, the units money is in, and how old the read is. Call first. refresh reads the save again.",
              parameters: [Parameter(name: "refresh", type: "boolean", description: "Read the save again now.")],
              run: { _ in { _, _ in [:] } }),
         Tool(name: "squad", title: "Squad",

@@ -63,23 +63,27 @@ extension AppModel {
         let showHidden = showHidden
         let showAbility = showsAbility
         let reveal = shownReveal
+        let staffAttributes = RulesState.shared.staffAttributes
         let rows: [Person] = isStaff ? staff : players
         choose(baseName: Export.defaultFileName(isStaff: isStaff), offerEveryColumn: true) { [weak self] url, everyColumn in
             let columns = everyColumn ? all : shown
             let title = Export.title(rowCount: rows.count, isStaff: isStaff, build: database.build, gameDate: database.gameDate)
             self?.write(rows.count, to: url) {
                 Self.exportFile(ExportFormat(pathExtension: url.pathExtension), columns: columns, rows: rows,
-                                showHidden: showHidden, showAbility: showAbility, reveal: reveal, title: title)
+                                showHidden: showHidden, showAbility: showAbility, reveal: reveal,
+                                staffAttributes: staffAttributes, title: title)
             }
         }
     }
 
     /// The file `exportList` writes. Whatever columns it's given, those Hidden attributes and Ability don't allow are left out.
+    /// It's made off the main thread, so how FM shows staff attributes comes in with the rest.
     nonisolated static func exportFile(_ format: ExportFormat, columns: [Col], rows: [Person], showHidden: Bool, showAbility: Bool,
-                                       reveal: Reveal, title: String) -> Data {
+                                       reveal: Reveal, staffAttributes: StaffAttributeStyle, title: String) -> Data {
         let columns = columns.filter { Columns.allowed($0, showHidden: showHidden, showAbility: showAbility) }
-        return Export.file(format, columns: columns.map(exportColumn),
-                           rows: rows.map { person in columns.map { exportCell($0, person, reveal: reveal) } }, title: title)
+        return Export.file(format, columns: columns.map(exportColumn), rows: rows.map { person in
+            columns.map { exportCell($0, person, reveal: reveal, staffAttributes: staffAttributes) }
+        }, title: title)
     }
 
     /// The analysis screens: what the grid shows.
@@ -122,7 +126,7 @@ extension AppModel {
         ExportColumn(name: col.name, group: col.group, numeric: col.numeric, hidden: col.hidden, ability: col.ability, shortName: col.shortName)
     }
 
-    nonisolated static func exportCell(_ col: Col, _ person: Person, reveal: Reveal) -> ExportCell {
+    nonisolated static func exportCell(_ col: Col, _ person: Person, reveal: Reveal, staffAttributes: StaffAttributeStyle) -> ExportCell {
         let value = col.get(person)
         if col.ability, reveal == .hidden { return ExportCell(.none) }
         if col.ability, reveal == .stars, case .int(let number) = value { return ExportCell(.string(Columns.abilityStars(number))) }
@@ -134,7 +138,7 @@ extension AppModel {
         case .double(let number): exported = .double(number)
         case .date(let date): exported = .date(date)
         }
-        return ExportCell(exported, text: col.format.map { $0(value) })
+        return ExportCell(exported, text: col.format.map { $0(value) } ?? col.word(person, value, style: staffAttributes))
     }
 }
 

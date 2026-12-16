@@ -48,6 +48,9 @@ enum Output {
         if col.ability, case .int(let number) = raw {
             return visibility.reveal == .stars ? .string(Columns.abilityStars(number)) : .int(number)
         }
+        // A staff attribute as FM shows it: FM's word when FM is set to words. The server answers one call at a time,
+        // on the thread that read the game, so the shared state is this read's.
+        if let word = col.word(person, raw, style: RulesState.shared.staffAttributes) { return .string(word) }
         switch raw {
         case .empty:
             // "Value" is empty for a player the club won't sell, which its format says.

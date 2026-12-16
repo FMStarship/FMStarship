@@ -390,6 +390,7 @@ public final class Toolbox: ToolProvider {
             ("rules", .string(rules)),
             ("player_state", Self.stateStatus(db, read.engine, read.bookings)),
             ("squad_rules", .string(read.squadRules?.status ?? "off: they can't be read from this save")),
+            ("staff_attributes", .string(db.staffAttributes.note)),
             ("self_checks", db.checkProblems.map { .string("failed: \($0)") }),
         ] + settings(currencyKnown: true))
     }

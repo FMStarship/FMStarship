@@ -25,6 +25,9 @@ public final class RulesState: @unchecked Sendable {
     public private(set) var staffInterestEnabled = false
     public private(set) var staffInterestNote = ""
 
+    /// How FM shows staff attributes, from the save `fill` was given: the lists show them the same way.
+    public private(set) var staffAttributes = StaffAttributeStyle.snapshot
+
     public private(set) var failures = 0
     public private(set) var lastFailure = ""
 
@@ -75,6 +78,7 @@ public final class RulesState: @unchecked Sendable {
         clubObjects = objects
         clubs = names
         managers = managersFound
+        staffAttributes = database.staffAttributes
 
         let live = GameRules.engine != nil
         let usable = live && !names.isEmpty

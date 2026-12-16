@@ -13,7 +13,7 @@ chosen in FM Starship.
 
 | Tool | Use it for |
 | --- | --- |
-| `game_status` | First, every conversation. Is FM running, the game date, the user's club, its budget and wage room, its next fixture, whether Hidden attributes and Ability are on, which of condition, sharpness, morale, playing time, suspensions, bookings toward a ban and home-grown status can be read (`player_state`), whether squad rules can (`squad_rules`), the money units. `refresh: true` reads the save again |
+| `game_status` | First, every conversation. Is FM running, the game date, the user's club, its budget and wage room, its next fixture, whether Hidden attributes and Ability are on, which of condition, sharpness, morale, playing time, suspensions, bookings toward a ban and home-grown status can be read (`player_state`), whether squad rules can (`squad_rules`), whether staff attributes come as FM's words or numbers (`staff_attributes`), the money units. `refresh: true` reads the save again |
 | `squad` | One squad of a club: the first team (the default), reserves or B team, a youth team, those out on loan, or `all`. Each row has his season in the league, the cup and continental matches apart, his last match (competition, opponent, minutes, rating), and his condition, sharpness, morale, playing time, suspensions, bookings toward a ban and home-grown status |
 | `player_stats` | Players' performance stats this season from FM's own player stats: headers, passes, progressive and key passes, clear cut chances created, tackles, interceptions, dribbles, shots, distance covered, possession lost and won, expected assists, clearances, blocks and fouls. Per 90 (the default) or totals (`per_90` false), in `all` competitions or the `league`, `cup` or `continental` apart, for one squad of a club or, with `whole_league`, every club in its league. `sort` by a stat is the ranking; `minutes_min` leaves out players with fewer minutes, and `stats` picks the columns. A player is listed under the club he plays for now, as his stats are: a loanee at his loan club, and `squad` `On loan` lists the club's own loanees with the club they're at |
 | `staff` | A club's staff, with jobs and their best coaching areas. For an AI club whose read has no coaching or medical staff, `note` says the rest isn't known |
@@ -56,6 +56,10 @@ is "Norge" and Spain "Spania", and Spain's second division is "1. divisjon", the
 
 - **Attributes** are FM's 1 to 20. FM Starship marks 16 and up as strong and 6 or below as weak; for Injury Proneness, Dirtiness
   and Controversy, lower is better. What matters depends on the position and role, so judge them together.
+- **Staff attributes** come the way FM is set to show them, as `game_status`'s `staff_attributes` says: FM's own words, in the
+  game's language, or 1 to 20. With words, each word stands for a band of values, which `staff_attributes` lists, with a woman's
+  form where it differs, so give the word as it comes and don't turn it into a number. Lists, rankings and scores still go by the numbers underneath, so two people
+  with the same word can be in a set order. Attribute rules in `search_staff` take numbers.
 - **Position ratings** are 1 to 20. 18 and up is a natural position, 15 to 17 accomplished (can play there), lower is a stretch.
 - **CA and PA** (current and potential ability) are 1 to 200. With Ability set to Stars they come as stars, such as "3.5★", out
   of 5. PA is a ceiling most players never reach.

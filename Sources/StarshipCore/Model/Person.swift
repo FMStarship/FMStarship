@@ -369,6 +369,9 @@ public final class Database {
     /// The nation records the read found, for naming a ban's association when asked. Only means something in the game it
     /// was read from, like `dateRecords`.
     public var nationRecords: [Int64] = []
+    /// Whether FM shows staff attributes as words or numbers, and its words. Read with the game's rules, so a snapshot
+    /// has numbers.
+    public var staffAttributes = StaffAttributeStyle.snapshot
     public init() {}
 
     public func stateIsOn(_ field: PlayerStateField) -> Bool { stateOff[field] == nil }
